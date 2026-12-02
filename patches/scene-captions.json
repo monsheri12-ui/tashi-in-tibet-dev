@@ -1,0 +1,9 @@
+{
+  "previous_commit": "2c0cada33ecc481df4932a5df72adb619252c7fd",
+  "changes": {
+    "assets/js/game-08.js": "df7fb1d855214a714703bafe1ce7038937c293013476e59b972e6a32facb9b48",
+    "index.html": "e32436de1387bb11aec897d10ff6cffcc21838991d4f6d4df110650eb4a34f2e",
+    "characters-preview.html": "8f00220affee38d22ef8eedadea85352084630175bf916a3ddaaa12ef99fc9d3",
+    "assets/manifest.json": "b63fff2bed3b4a9af82c55171daae31002fe106be0d4010eb1b196f6c86eca10"
+  }
+}
