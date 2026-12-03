@@ -117,7 +117,28 @@
     let changed=0,ink=0;for(let i=0;i<a.length;i+=4){if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-b[i+k])))>2)changed++;if(a[i+3]>2)ink++;}
     return {changed,ink};
   }
+  async function sample(seconds){
+    const ctx=meters.find(m=>m.context.state==='running')?.context;
+    if(!ctx)return null;
+    const count=Math.round(seconds*ctx.sampleRate),pcm=new Int16Array(count);
+    const processor=ctx.createScriptProcessor(2048,1,1),sink=ctx.createGain();sink.gain.value=0;
+    const inputs=meters.filter(m=>m.context===ctx);
+    inputs.forEach(m=>connect.call(m,processor));connect.call(processor,sink);connect.call(sink,ctx.destination);
+    try{
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Audio capture timed out')),seconds*1000+4000);let offset=0;
+        processor.onaudioprocess=event=>{
+          const a=event.inputBuffer.getChannelData(0);
+          for(let i=0;i<a.length&&offset<count;i++)pcm[offset++]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32768)));
+          if(offset===count){clearTimeout(timeout);resolve();}
+        };
+      });
+    }finally{processor.onaudioprocess=null;inputs.forEach(m=>m.disconnect(processor));processor.disconnect();sink.disconnect();}
+    const bytes=new Uint8Array(pcm.buffer);let string='';
+    for(let i=0;i<bytes.length;i+=8192)string+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {rate:ctx.sampleRate,pcm:btoa(string)};
+  }
   const taps=[];
   document.addEventListener('click',ev=>{if(ev.isTrusted)taps.push((ev.target.closest('button')?.id||ev.target.closest('button')?.dataset.object||ev.target.tagName));},true);
-  window.mobileWeatherTest={seed,bounds,sound,events,taps,motion,weather:()=>last};
+  window.mobileWeatherTest={seed,bounds,sound,events,taps,motion,sample,weather:()=>last};
 })();

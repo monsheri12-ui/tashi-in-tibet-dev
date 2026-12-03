@@ -364,6 +364,19 @@ const GameShell=(()=>{
  const viewportResize=()=>{reframe=true;scheduleFit()};
  window.addEventListener('resize',viewportResize,{passive:true});
  window.visualViewport?.addEventListener('resize',viewportResize,{passive:true});
+ // A host can set a taller minimum iframe height than its landscape viewport.
+ // Measure the exposed portion while the top of the game is in view.
+ if(window!==window.top&&typeof IntersectionObserver==='function'){
+  const heightObserver=new IntersectionObserver(([entry])=>{
+   const visible=entry.intersectionRect;
+   if(!entry.isIntersecting||visible.top>1||visible.bottom<200)return;
+   const height=Math.min(innerHeight,Math.floor(visible.bottom));
+   if(height<innerHeight-1)app.style.setProperty('--embedded-game-height',height+'px');
+   else app.style.removeProperty('--embedded-game-height');
+   scheduleFit();
+  },{threshold:Array.from({length:101},(_,i)=>i/100)});
+  heightObserver.observe(document.documentElement);
+ }
  let ratio=world.style.aspectRatio;new MutationObserver(()=>{if(ratio!==world.style.aspectRatio){ratio=world.style.aspectRatio;reframe=true;scheduleFit()}}).observe(world,{attributes:true,attributeFilter:['style']});
  new MutationObserver(()=>{document.body.classList.toggle('in-game',!app.hidden);if(!app.hidden)window.scrollTo(0,0);reframe=true;scheduleFit()}).observe(app,{attributes:true,attributeFilter:['hidden']});
  mobileQuery.addEventListener('change',()=>{manualCamera=false;overview=true;reframe=true;refreshControls();scheduleFit();});

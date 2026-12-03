@@ -86,3 +86,16 @@
   #game-app #game-shell[data-reading-task=clock] #challenge .clock-options {grid-template-columns:repeat(2,minmax(0,1fr))}
  }
 }
+@media (orientation:landscape) and (max-height:480px) {
+ body.in-game #game-app {max-height:var(--embedded-game-height,100dvh)}
+ @container (min-width:451px) and (max-width:679px) {
+  #game-app #game-shell[data-reading-task=clock] #dialogue-dock:has(#scene-toast.show) {
+   grid-template-rows:auto minmax(0,1fr);
+  }
+  #game-app #game-shell[data-reading-task=clock] #scene-toast.show {grid-area:1/1;padding:2px 4px;line-height:1.35}
+  #game-app #game-shell[data-reading-task=clock] #dialogue-dock:has(#scene-toast.show) #dialogue-scroll {grid-area:1/2/3/3}
+  #game-app #game-shell[data-reading-task=clock] #challenge .clock-options .option[lang=bo] {
+   line-height:1.62!important;padding-inline-start:18px;
+  }
+ }
+}

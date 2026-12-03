@@ -63,7 +63,7 @@ def clock(b):
     time.sleep(.35)
     b.tap('#check')
     until(lambda:b.js("return !!document.querySelector('#next')?.offsetHeight"),4)
-    if not all(x['hit'] and x['bottom']<=geom['size'][1]+1 for x in answer): raise ValueError('Clock controls clipped: '+str(answer)+' '+str(tree))
+    if not all(x['hit'] and x['bottom']<=min(geom['size'][1],b.top['viewport'][1])+1 for x in answer): raise ValueError('Clock controls clipped: '+str(answer)+' '+str(tree))
     if geom['overflow']>1 or geom['boxes']['#scene-zoom']['y']<geom['boxes']['#scene-viewport']['b']-1: raise ValueError('Scene overlay or horizontal overflow')
     return {'geometry':geom,'reachable':answer,'content':tree,'ready':before,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
 
@@ -74,6 +74,14 @@ def snapshot(b,label):
     for _ in range(5):
         state['audio'].append(b.js('return mobileWeatherTest.sound()'));time.sleep(.09)
     state['movement']=b.asyncjs('const done=arguments[arguments.length-1];mobileWeatherTest.motion().then(done);')
+    if b.name.startswith('chrome-') and not os.getenv('WEATHER_PREVIEW'):
+        import base64,wave
+        clip=b.asyncjs("const done=arguments[arguments.length-1];mobileWeatherTest.sample(1.7).then(done).catch(()=>done(null))")
+        if clip:
+            file=OUT/(b.name+'-'+label+'.wav')
+            with wave.open(str(file),'wb') as stream:
+                stream.setparams((1,2,clip['rate'],0,'NONE','not compressed'));stream.writeframes(base64.b64decode(clip['pcm']))
+            state['audioFile']=file.name
     b.shot(label)
     return state
 
@@ -129,7 +137,7 @@ def weather(b,kind):
     out['touch']=b.js('return window.mobilePointerLog.slice(-12)')
     return out
 
-sizes=[(354,489),(320,568),(390,844),(568,360),(768,1024),(1280,800)] if device=='chrome' else [(354,489),(390,844)]
+sizes=[(354,489),(320,568),(390,844),(568,320),(768,1024),(1280,800)] if device=='chrome' else [(354,489),(390,844)]
 for i,(width,height) in enumerate(sizes):
     b=None
     try:
