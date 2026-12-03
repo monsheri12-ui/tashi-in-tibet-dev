@@ -43,6 +43,7 @@ def clock(b):
     time.sleep(.5)
     geom=b.js('return mobileWeatherTest.bounds()')
     b.shot('clock')
+    (OUT/(b.name+'-clock-geometry.json')).write_text(json.dumps(geom,ensure_ascii=False,indent=2))
     tree=b.js("return [...document.querySelector('#challenge').children].map(e=>[e.tagName,e.className,e.offsetHeight,e.textContent.slice(0,50)])")
     answer=b.js("""return [...document.querySelectorAll('.clock-options button,#check')].filter(e=>e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {button:e.id||e.dataset.option,hit:!!hit&&e.contains(hit),bottom:r.bottom}})""")
     b.tap('.clock-options button');b.tap('#check')
@@ -74,7 +75,8 @@ def weather(b,kind):
     until(lambda:b.js("return GameWorld.frame().scene==='home'"),12)
     out['home']=snapshot(b,kind+'-home');checkpoint()
     b.tap('#hotspots [data-object=door]')
-    until(lambda:b.js("return !!document.querySelector('[data-option]')?.offsetHeight"),10)
+    until(lambda:b.js("return [...document.querySelectorAll('[data-option]')].some(e=>e.offsetHeight)"),10)
+    if b.js("return !!document.querySelector('.reply-pager button:first-child:not(:disabled)')?.offsetHeight"): b.tap('.reply-pager button:first-child:not(:disabled)')
     for _ in range(6):
         if b.js("return !!document.querySelector('[data-option=\"0\"]')?.offsetHeight"):break
         if b.js("return !!document.querySelector('.reply-pager button:last-child:not(:disabled)')?.offsetHeight"):
