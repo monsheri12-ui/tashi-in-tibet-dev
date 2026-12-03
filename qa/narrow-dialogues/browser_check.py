@@ -104,6 +104,26 @@ def restore():
  if not (hit('#answer-confirm') and hit('#answer-more')):
   raise AssertionError(js("""()=>({window:[innerWidth,innerHeight],app:document.querySelector('#game-app').getBoundingClientRect().toJSON(),reader:document.querySelector('#game-shell').hasAttribute('data-page-reader'),scroll:[document.querySelector('#dialogue-scroll').clientHeight,document.querySelector('#dialogue-scroll').scrollHeight],footer:['#answer-confirm','#answer-more','#answer-pages'].map(s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return [s,el.hidden,r.y,r.bottom,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id]})})"""))
  reach('[data-option="1"]');verify(js('narrowQA.profile().choice')==value,'Paging changed selection');return value
+def public_start():
+ global page,frame
+ plain=browser.new_context(viewport={'width':354,'height':489},is_mobile=True,has_touch=True,device_scale_factor=2,locale='ru-RU')
+ page=plain.new_page();page.on('pageerror',lambda e:faults.append(str(e)))
+ page.goto(entry,wait_until='domcontentloaded',timeout=110000)
+ if ed=='main':
+  target=page.locator('iframe[src*="tashi-in-tibet"]').first;target.wait_for(state='attached',timeout=70000)
+  frame=target.element_handle().content_frame()
+ else:frame=page.main_frame
+ frame.wait_for_function("()=>!document.documentElement.hasAttribute('data-boot')&&document.querySelector('#game-app')",timeout=110000)
+ verify(js("typeof narrowQA==='undefined'"),'Fixture present in public build')
+ if ed=='main':
+  btn('#start-button').wait_for(state='visible');verify(inside('#welcome-fox','.welcome-hero'),'Welcome illustration is clipped');tap('#start-button')
+ else:
+  frame.wait_for_function("()=>document.body.dataset.developerBuild==='separate'",timeout=55000)
+  if not js("document.body.classList.contains('dev-catalog-closed')"):btn('#dev-catalog-toggle').tap()
+ btn('#menu-open').wait_for(state='visible');settled();verify(inside('#mascot','.brand-mark'),'Game logo is clipped')
+ tap('#menu-open');btn('#modal[open]').wait_for(state='visible');tap('#modal-close');btn('#modal[open]').wait_for(state='hidden')
+ verify(js("document.querySelector('#scene-viewport').getBoundingClientRect().height>0"),'No scene after closing menu')
+ shot('public-entry');return {'frame':frame.url,'ordinaryLaunch':True,'style':js("document.querySelector('link[href*=journey-layout]').href")}
 with sync_playwright() as pw:
  browser=(pw.chromium if engine=='chrome' else pw.webkit).launch(args=['--no-sandbox'] if engine=='chrome' else [])
  context=browser.new_context(viewport={'width':354,'height':489},is_mobile=True,has_touch=True,device_scale_factor=2,locale='ru-RU')
@@ -114,5 +134,6 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':354,'height':489});record('wrong-and-correct',solve_film)
   for name in ['school-topic','resident-reply','regional-story','cinema-shows','shop-bookstore','doctor-question','police-question','phrase-quiz']:record(name,lambda name=name:story(name))
   record('keep-selection-on-resize',restore)
+ if not preview:record('public-start-and-menu',public_start)
  browser.close()
 raise SystemExit(1 if any(not r['passed'] for r in output) or faults else 0)

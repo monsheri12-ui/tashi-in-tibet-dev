@@ -21,7 +21,7 @@ jobs:
         env:
           DIALOGUE_ENGINE: ${{ matrix.engine }}
           DIALOGUE_EDITION: ${{ matrix.edition }}
-          DIALOGUE_PREVIEW: "1"
+          DIALOGUE_PREVIEW: "0"
         run: |
           docker run --rm --ipc=host -e DIALOGUE_ENGINE -e DIALOGUE_EDITION -e DIALOGUE_PREVIEW \
             -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
