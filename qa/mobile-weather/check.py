@@ -11,6 +11,7 @@ if device=='webkit':
     from webkit import WebKit as Browser
 watch=Path(__file__).with_name('watch.js').read_text()
 cases=[]
+reference_saves={}
 def record(browser,name,fn):
     item={'case':name,'browser':browser.name}
     cases.append(item)
@@ -55,7 +56,7 @@ def open_game(b):
     return {'parent':b.top,'child':b.game,'welcome':startup,'pointer':b.js('return window.mobilePointerLog')}
 
 def seed(b,kind):
-    meta=b.js('return mobileWeatherTest.seed(arguments[0])',kind)
+    meta=b.js('return mobileWeatherTest.seed(arguments[0],arguments[1])',kind,reference_saves.get(kind))
     time.sleep(.7)
     return meta
 
@@ -178,12 +179,31 @@ def weather(b,kind):
     return out
 
 sizes=[(354,489),(320,568),(390,844),(568,320),(768,1024),(1280,800),(1440,900)] if device=='chrome' else [(354,489),(390,844)]
+if os.getenv('WEATHER_ONLY'):
+    sizes=sizes[:1]
+if os.getenv('WEATHER_EDITION')=='developer':
+    # The catalogue immediately creates a synthetic preview. Import genuine
+    # player-format saves from an independent normal session into the catalogue.
+    import driver as fixture_driver
+    target_edition,target_url=fixture_driver.EDITION,fixture_driver.URL
+    session=None
+    try:
+        fixture_driver.EDITION='main';fixture_driver.URL='https://foxsaywawa.tilda.ws/tashi-in-tibet'
+        session=Browser(device,354,489);session.entry();session.js(watch)
+        session.tap('#start-button')
+        until(lambda:session.js("return document.body.classList.contains('in-game')"),15)
+        for condition in ('rain','hail','thunderstorm'):
+            reference_saves[condition]=session.js("const f=mobileWeatherTest.fixture(arguments[0]);window.foxWeek.validate(structuredClone(f.s));return f",condition)
+    finally:
+        if session:session.close()
+        fixture_driver.EDITION,fixture_driver.URL=target_edition,target_url
 for i,(width,height) in enumerate(sizes):
     b=None
     try:
         b=Browser(device,width,height)
         if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed' and not os.getenv('WEATHER_WELCOME_ONLY'):
-            record(b,'clock-'+str(width),lambda:clock(b))
+            if not os.getenv('WEATHER_ONLY'):
+                record(b,'clock-'+str(width),lambda:clock(b))
             if i==0: record(b,'bag-and-menu',lambda:overlays(b))
             if i==0:
                 for kind in ['rain','hail','thunderstorm']:

@@ -95,27 +95,32 @@
     if(t.stage!=='enter')throw Error('Invalid entrance fixture '+t.stage);
     return {s,meta:{kind,date:c.calendarDate,time:c.worldTime,stage:t.stage}};
   }
-  function seed(kind){
-    const {s,meta}=fixture(kind),input=q('#import-file'),transfer=new DataTransfer();
+  function seed(kind,prepared){
+    const {s,meta}=prepared||fixture(kind),input=q('#import-file'),transfer=new DataTransfer();
+    window.foxWeek.validate(JSON.parse(JSON.stringify(s)));
     transfer.items.add(new File([JSON.stringify(s)],'mobile-test.json',{type:'application/json'}));
     input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     return meta;
   }
   function pixels(){
     const main=q('#canvas'),out=q('#world-weather'),home=GameWorld.frame().scene==='home';
-    const cv=home?main:out;
+    const fieldVisible=!!out?.getClientRects().length&&out.parentElement.hasAttribute('data-extended-room');
+    const cv=home||!fieldVisible?main:out;
     if(!cv?.width||!cv.height)return null;
     // Check the painted glass inside the house, away from all animated actors.
     const tmp=document.createElement('canvas');tmp.width=190;tmp.height=100;
     const g=tmp.getContext('2d',{willReadFrequently:true});
     if(home)g.drawImage(cv,cv.width*.24,cv.height*.075,cv.width*.15,cv.height*.23,0,0,190,100);
-    else g.drawImage(cv,0,0,190,100);
+    else if(fieldVisible)g.drawImage(cv,0,0,190,100);
+    // In a street that fills the viewport the particles are drawn on the
+    // primary canvas. Use the static upper facade, outside the NPC paths.
+    else g.drawImage(cv,cv.width*.60,cv.height*.04,cv.width*.34,cv.height*.27,0,0,190,100);
     return g.getImageData(0,0,190,100).data;
   }
   async function motion(){
     const a=pixels();await new Promise(r=>setTimeout(r,450));const b=pixels();if(!a||!b)return {changed:0,ink:0};
     let changed=0,ink=0;for(let i=0;i<a.length;i+=4){if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-b[i+k])))>2)changed++;if(a[i+3]>2)ink++;}
-    return {changed,ink};
+    return {changed,ink,surface:q('#world-weather')?.getClientRects().length?'extended':GameWorld.frame().scene==='home'?'window':'main'};
   }
   async function sample(seconds){
     const ctx=meters.find(m=>m.context.state==='running')?.context;
@@ -140,5 +145,5 @@
   }
   const taps=[];
   document.addEventListener('click',ev=>{if(ev.isTrusted)taps.push((ev.target.closest('button')?.id||ev.target.closest('button')?.dataset.object||ev.target.tagName));},true);
-  window.mobileWeatherTest={seed,bounds,sound,events,taps,motion,sample,weather:()=>last};
+  window.mobileWeatherTest={seed,fixture,bounds,sound,events,taps,motion,sample,weather:()=>last};
 })();

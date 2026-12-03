@@ -4,6 +4,8 @@ on:
     branches: [qa/tilda-mobile-weather]
 permissions:
   contents: read
+env:
+  WEATHER_ONLY: "1"
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -34,7 +36,7 @@ jobs:
           WEATHER_EDITION: ${{ matrix.edition }}
           WEATHER_EXPECT: ${{ matrix.version }}
         run: |
-          docker run --rm --ipc=host -e WEATHER_EDITION -e WEATHER_EXPECT \
+          docker run --rm --ipc=host -e WEATHER_EDITION -e WEATHER_EXPECT -e WEATHER_ONLY \
             -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
             sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/mobile-weather/check.py webkit'
       - uses: actions/upload-artifact@v4
