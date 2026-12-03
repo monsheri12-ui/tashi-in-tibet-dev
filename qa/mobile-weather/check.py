@@ -31,9 +31,16 @@ def record(browser,name,fn):
 def open_game(b):
     b.entry();b.js(watch)
     b.js("""window.mobilePointerLog=[];document.addEventListener('pointerup',e=>window.mobilePointerLog.push({trusted:e.isTrusted,type:e.pointerType,to:e.target.closest('button')?.id||e.target.tagName}),true)""")
+    if os.getenv('WEATHER_EDITION')=='developer':
+        until(lambda:b.js("return document.body.dataset.developerBuild==='separate'&&document.body.classList.contains('in-game')"),90)
+        return {'parent':b.top,'child':b.game,'catalog':True}
     startup={}
     for language in ('ru','en','ru'):
-        b.tap('[data-start-language='+language+']')
+        choice='[data-start-language='+language+']'
+        if b.js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')!=='true'",choice):
+            b.tap(choice)
+        until(lambda:b.js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')==='true'",choice),5)
+        time.sleep(.35)
         g=b.js("""const elements=[...document.querySelectorAll('#welcome .welcome-content button,#welcome .welcome-sounds label')].filter(e=>e.getBoundingClientRect().height);return {scroll:document.scrollingElement.scrollTop,viewport:[innerWidth,innerHeight],items:elements.map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:e.id||e.dataset.startMode||e.dataset.startLanguage||e.textContent.trim(),y:r.y,b:r.bottom,x:r.x,r:r.right,hit:e.contains(hit)}})}""")
         startup[language]=g
         b.shot('welcome-'+language)
