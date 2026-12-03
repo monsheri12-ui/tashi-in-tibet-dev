@@ -36,7 +36,7 @@
 }
 @media (max-width:850px) and (orientation:landscape) and (max-height:400px) {
  #welcome .welcome-frame {grid-template-columns:minmax(116px,.32fr) minmax(0,1fr)}
- #welcome .welcome-content {align-self:start;gap:1px 5px;padding:2px 7px}
- #welcome .welcome-modes {gap:2px}
+ #welcome .welcome-content {align-self:start;gap:0 5px;padding:0 7px}
+ #welcome .welcome-modes {gap:1px}
  #welcome #welcome-immersion {font-size:19px}
 }
