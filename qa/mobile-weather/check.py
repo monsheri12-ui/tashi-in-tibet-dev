@@ -170,7 +170,7 @@ def weather(b,kind):
     out['touch']=b.js('return window.mobilePointerLog.slice(-12)')
     return out
 
-sizes=[(354,489),(320,568),(390,844),(568,320),(768,1024),(1280,800)] if device=='chrome' else [(354,489),(390,844)]
+sizes=[(354,489),(320,568),(390,844),(568,320),(768,1024),(1280,800),(1440,900)] if device=='chrome' else [(354,489),(390,844)]
 for i,(width,height) in enumerate(sizes):
     b=None
     try:
