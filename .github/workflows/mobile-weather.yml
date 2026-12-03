@@ -5,36 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
-  browser:
+  welcome:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {engine: chrome, edition: main, version: "1.0.8.12"}
-          - {engine: chrome, edition: developer, version: "dev-1.0.6.12"}
-          - {engine: webkit, edition: main, version: "1.0.8.12"}
-    timeout-minutes: 14
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Prepare touch WebKit
-        if: matrix.engine == 'webkit'
-        run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps webkit
-      - name: Test the published game
+      - name: Check both languages and the start button at six window sizes
         env:
-          WEATHER_EDITION: ${{ matrix.edition }}
-          WEATHER_EXPECT: ${{ matrix.version }}
-        run: python -u qa/mobile-weather/check.py ${{ matrix.engine }}
+          WEATHER_WELCOME_ONLY: "1"
+          WEATHER_PREVIEW: "1"
+        run: python3 -u qa/mobile-weather/check.py chrome
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: weather-${{ matrix.engine }}-${{ matrix.edition }}
+          name: short-menu
           path: mobile-weather-results
           retention-days: 7

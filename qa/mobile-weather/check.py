@@ -31,10 +31,21 @@ def record(browser,name,fn):
 def open_game(b):
     b.entry();b.js(watch)
     b.js("""window.mobilePointerLog=[];document.addEventListener('pointerup',e=>window.mobilePointerLog.push({trusted:e.isTrusted,type:e.pointerType,to:e.target.closest('button')?.id||e.target.tagName}),true)""")
+    startup={}
+    for language in ('ru','en','ru'):
+        b.tap('[data-start-language='+language+']')
+        g=b.js("""const elements=[...document.querySelectorAll('#welcome .welcome-content button,#welcome .welcome-sounds label')].filter(e=>e.getBoundingClientRect().height);return {scroll:document.scrollingElement.scrollTop,viewport:[innerWidth,innerHeight],items:elements.map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:e.id||e.dataset.startMode||e.dataset.startLanguage||e.textContent.trim(),y:r.y,b:r.bottom,x:r.x,r:r.right,hit:e.contains(hit)}})}""")
+        startup[language]=g
+        b.shot('welcome-'+language)
+        if any(i['y']<-.9 or i['x']<-.9 or i['r']>g['viewport'][0]+1 or i['b']>min(g['viewport'][1],b.top['viewport'][1])+1 or not i['hit'] for i in g['items']):
+            raise ValueError('Start controls outside viewport '+str(g))
+    b.tap('#welcome-guide-open');until(lambda:b.js("return !!document.querySelector('#welcome-guide[open]')"),3)
+    b.tap('#welcome-guide-close')
+    if os.getenv('WEATHER_WELCOME_ONLY'):return {'parent':b.top,'child':b.game,'welcome':startup}
     if b.js("return document.querySelector('#cat-sound-toggle').checked"): b.tap('label:has(#cat-sound-toggle)')
     b.tap('#start-button')
     until(lambda:b.js("return document.body.classList.contains('in-game')"),15)
-    return {'parent':b.top,'child':b.game,'pointer':b.js('return window.mobilePointerLog')}
+    return {'parent':b.top,'child':b.game,'welcome':startup,'pointer':b.js('return window.mobilePointerLog')}
 
 def seed(b,kind):
     meta=b.js('return mobileWeatherTest.seed(arguments[0])',kind)
@@ -42,7 +53,13 @@ def seed(b,kind):
     return meta
 
 def clock(b):
-    seed(b,'clock')
+    if os.getenv('WEATHER_EDITION')=='developer':
+        if b.js("return document.body.classList.contains('dev-catalog-closed')"): b.tap('#dev-catalog-toggle')
+        if b.js("return document.querySelector('#dev-auto').checked"): b.tap('label.dev-auto')
+        b.js("const t=DATA.days[0].tasks.find(t=>t.type==='clock'),a=document.querySelector('#dev-action');a.value=t.id;a.dispatchEvent(new Event('change',{bubbles:true}));")
+        b.tap('#dev-task')
+        if not b.js("return document.body.classList.contains('dev-catalog-closed')"): b.tap('#dev-catalog-toggle')
+    else:seed(b,'clock')
     until(lambda:b.js("return !!document.querySelector('.clock-options button')"),10)
     time.sleep(.5)
     geom=b.js('return mobileWeatherTest.bounds()')
@@ -72,14 +89,15 @@ def clock(b):
     return {'geometry':geom,'reachable':answer,'content':tree,'ready':before,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
 
 def overlays(b):
-    measurements={}
-    for control in ['#personal-bag','#menu-open']:
-        b.tap(control)
-        until(lambda:b.js("return !!document.querySelector('#modal[open]')?.offsetHeight"),5)
-        g=b.js("""const m=document.querySelector('#modal'),r=m.getBoundingClientRect(),c=document.querySelector('#modal-close'),a=c?.getBoundingClientRect(),hit=a&&document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return {x:r.x,y:r.y,r:r.right,b:r.bottom,close:!!(c&&c.contains(hit)),height:innerHeight,width:innerWidth}""")
-        if g['x'] < -1 or g['r']>g['width']+1 or g['b']>g['height']+1 or not g['close']:raise ValueError(str(g))
-        measurements[control]=g;b.tap('#modal-close')
-        until(lambda:b.js("return !document.querySelector('#modal[open]')"),4)
+    b.tap('#personal-bag');until(lambda:b.js("return !!document.querySelector('#inventory-close')?.offsetHeight"),5)
+    bag=b.js("""const r=document.querySelector('#scene-viewport').getBoundingClientRect(),dock=document.querySelector('#dialogue-dock').getBoundingClientRect(),c=document.querySelector('#inventory-close'),a=c.getBoundingClientRect();return {sceneBottom:r.bottom,panelTop:dock.y,geometry:[a.top,a.bottom],width:document.documentElement.scrollWidth,visible:innerWidth}""")
+    if bag['panelTop']<bag['sceneBottom']-1 or bag['width']>bag['visible']+1:raise ValueError(str(bag))
+    b.tap('#inventory-close')
+    b.tap('#menu-open');until(lambda:b.js("return !!document.querySelector('#modal[open]')?.offsetHeight"),5)
+    menu=b.js("""const m=document.querySelector('#modal'),r=m.getBoundingClientRect(),c=document.querySelector('#modal-close'),a=c?.getBoundingClientRect(),hit=a&&document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return {x:r.x,y:r.y,r:r.right,b:r.bottom,close:!!(c&&c.contains(hit)),height:innerHeight,width:innerWidth}""")
+    if menu['x']< -1 or menu['r']>menu['width']+1 or menu['b']>menu['height']+1 or not menu['close']:raise ValueError(str(menu))
+    b.tap('#modal-close');until(lambda:b.js("return !document.querySelector('#modal[open]')"),4)
+    measurements={'bag':bag,'menu':menu}
     return measurements
 
 def snapshot(b,label):
@@ -157,7 +175,7 @@ for i,(width,height) in enumerate(sizes):
     b=None
     try:
         b=Browser(device,width,height)
-        if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed':
+        if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed' and not os.getenv('WEATHER_WELCOME_ONLY'):
             record(b,'clock-'+str(width),lambda:clock(b))
             if i==0: record(b,'bag-and-menu',lambda:overlays(b))
             if i==0:

@@ -16,7 +16,7 @@ def serve():
         with urlopen(live+path,timeout=75) as resp:
             data=resp.read();mime=resp.headers.get('Content-Type','application/octet-stream')
         if path=='assets/js/game-16.js':data=(DIR/'preview-shell.js').read_bytes()
-        if path=='assets/journey-layout.css':data+= (DIR/'narrow.css').read_bytes()
+        if path=='assets/journey-layout.css':data+= (DIR/'menu.css').read_bytes()
         return data,mime
     def do_GET(self):
         path=urlparse(self.path).path.lstrip('/')
