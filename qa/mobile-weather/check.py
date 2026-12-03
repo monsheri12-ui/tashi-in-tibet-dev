@@ -204,7 +204,7 @@ for i,(width,height) in enumerate(sizes):
         if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed' and not os.getenv('WEATHER_WELCOME_ONLY'):
             if not os.getenv('WEATHER_ONLY'):
                 record(b,'clock-'+str(width),lambda:clock(b))
-            if i==0: record(b,'bag-and-menu',lambda:overlays(b))
+                if i==0: record(b,'bag-and-menu',lambda:overlays(b))
             if i==0:
                 for kind in ['rain','hail','thunderstorm']:
                     record(b,kind,lambda k=kind:weather(b,k))
