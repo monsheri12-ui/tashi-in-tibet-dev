@@ -22,6 +22,8 @@ def record(browser,name,fn):
             item['debug']=browser.js("""return {visible:[...document.querySelectorAll('button')].filter(e=>e.offsetHeight).map(e=>[e.id,e.dataset.object||e.dataset.action||e.dataset.travelAction,e.textContent.trim().slice(0,32)]).slice(-65),page:document.body.className,task:document.querySelector('#game-shell')?.dataset.taskType,activity:document.querySelector('#challenge')?.innerText?.slice(0,400),scene:GameWorld.frame()?.scene,notice:document.querySelector('#toast')?.textContent,foot:document.querySelector('#feedback')?.innerText}""")
             browser.shot(name+'-failure')
         except Exception: pass
+    if name.startswith('start-') and item['status']=='passed' and os.getenv('WEATHER_EXPECT') and not item['result']['child']['version'].endswith(os.environ['WEATHER_EXPECT']):
+        item.update(status='failed',error='Wrong public release '+item['result']['child']['version'])
     print('CASE',name,item['status'],item.get('error',''),flush=True)
     (OUT/(device+'-results.json')).write_text(json.dumps(cases,ensure_ascii=False,indent=2))
     return item
@@ -64,8 +66,21 @@ def clock(b):
     b.tap('#check')
     until(lambda:b.js("return !!document.querySelector('#next')?.offsetHeight"),4)
     if not all(x['hit'] and x['bottom']<=min(geom['size'][1],b.top['viewport'][1])+1 for x in answer): raise ValueError('Clock controls clipped: '+str(answer)+' '+str(tree))
-    if geom['overflow']>1 or geom['boxes']['#scene-zoom']['y']<geom['boxes']['#scene-viewport']['b']-1: raise ValueError('Scene overlay or horizontal overflow')
+    hero=geom['hero'];room=geom['boxes']['#scene-viewport']
+    if hero['x']<room['x']-1 or hero['x']+hero['w']>room['r']+1 or hero['y']<room['y']-1 or hero['y']+hero['h']>room['b']+1:raise ValueError('Tashi is cropped '+str(hero))
+    if geom['overflow']>1 or geom['boxes']['#scene-zoom']['y']<room['b']-1: raise ValueError('Scene overlay or horizontal overflow')
     return {'geometry':geom,'reachable':answer,'content':tree,'ready':before,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
+
+def overlays(b):
+    measurements={}
+    for control in ['#personal-bag','#menu-open']:
+        b.tap(control)
+        until(lambda:b.js("return !!document.querySelector('#modal[open]')?.offsetHeight"),5)
+        g=b.js("""const m=document.querySelector('#modal'),r=m.getBoundingClientRect(),c=document.querySelector('#modal-close'),a=c?.getBoundingClientRect(),hit=a&&document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return {x:r.x,y:r.y,r:r.right,b:r.bottom,close:!!(c&&c.contains(hit)),height:innerHeight,width:innerWidth}""")
+        if g['x'] < -1 or g['r']>g['width']+1 or g['b']>g['height']+1 or not g['close']:raise ValueError(str(g))
+        measurements[control]=g;b.tap('#modal-close')
+        until(lambda:b.js("return !document.querySelector('#modal[open]')"),4)
+    return measurements
 
 def snapshot(b,label):
     time.sleep(.5)
@@ -144,6 +159,7 @@ for i,(width,height) in enumerate(sizes):
         b=Browser(device,width,height)
         if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed':
             record(b,'clock-'+str(width),lambda:clock(b))
+            if i==0: record(b,'bag-and-menu',lambda:overlays(b))
             if i==0:
                 for kind in ['rain','hail','thunderstorm']:
                     record(b,kind,lambda k=kind:weather(b,k))

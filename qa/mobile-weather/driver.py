@@ -6,7 +6,8 @@ from urllib.error import HTTPError
 BASE='http://localhost:4457'
 ELEMENT='element-6066-11e4-a52e-4f735466cecf'
 OUT=Path('mobile-weather-results')
-URL=os.getenv('WEATHER_URL','https://foxsaywawa.tilda.ws/tashi-in-tibet')
+EDITION=os.getenv('WEATHER_EDITION','main')
+URL=os.getenv('WEATHER_URL','https://monsheri12-ui.github.io/tashi-in-tibet-dev/' if EDITION=='developer' else 'https://foxsaywawa.tilda.ws/tashi-in-tibet')
 
 def request(method,url,body=None,timeout=120):
     payload=json.dumps(body).encode() if body is not None else None
@@ -68,10 +69,13 @@ class Browser:
     def entry(self):
         self.do('POST','/timeouts',{'script':65000,'pageLoad':100000,'implicit':0})
         self.do('POST','/url',{'url':URL})
-        frame=until(lambda:self.js("return document.querySelector('#tashi-tilda iframe')"),75)
-        self.top=self.js("const r=arguments[0].getBoundingClientRect();return {url:location.href,src:arguments[0].src,viewport:[innerWidth,innerHeight],iframe:[r.x,r.y,r.width,r.height],overflow:document.documentElement.scrollWidth-innerWidth}",frame)
-        assert self.top['src'] in ['https://monsheri12-ui.github.io/tashi-in-tibet/','http://127.0.0.1:8383/game/']
-        self.do('POST','/frame',{'id':frame})
+        if EDITION=='developer':
+            self.top=self.js("return {url:location.href,src:location.href,viewport:[innerWidth,innerHeight],overflow:document.documentElement.scrollWidth-innerWidth}")
+        else:
+            frame=until(lambda:self.js("return document.querySelector('#tashi-tilda iframe')"),75)
+            self.top=self.js("const r=arguments[0].getBoundingClientRect();return {url:location.href,src:arguments[0].src,viewport:[innerWidth,innerHeight],iframe:[r.x,r.y,r.width,r.height],overflow:document.documentElement.scrollWidth-innerWidth}",frame)
+            assert self.top['src'] in ['https://monsheri12-ui.github.io/tashi-in-tibet/','http://127.0.0.1:8383/game/']
+            self.do('POST','/frame',{'id':frame})
         until(lambda:self.js("return !document.documentElement.hasAttribute('data-boot')&&document.querySelector('#start-button')?.getBoundingClientRect().height>0"),145)
         self.game=self.js("return {url:location.href,version:document.querySelector('link[href*=\"book-style.css\"]').getAttribute('href'),agent:navigator.userAgent,size:[innerWidth,innerHeight],touch:navigator.maxTouchPoints}")
         assert self.game['url']==self.top['src']

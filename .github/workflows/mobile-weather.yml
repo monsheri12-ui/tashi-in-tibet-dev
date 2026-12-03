@@ -10,21 +10,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [candidate,public]
-    timeout-minutes: 12
+        include:
+          - {engine: chrome, edition: main}
+          - {engine: chrome, edition: developer}
+          - {engine: webkit, edition: main}
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run clock, street, home and thunder scenarios
-        env:
-          WEATHER_MODE: ${{ matrix.mode }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare touch WebKit
+        if: matrix.engine == 'webkit'
         run: |
-          if [ "$WEATHER_MODE" = "candidate" ]; then export WEATHER_PREVIEW=1; fi
-          python3 -u qa/mobile-weather/check.py chrome
+          python -m pip install playwright
+          python -m playwright install --with-deps webkit
+      - name: Test the published game
+        env:
+          WEATHER_EDITION: ${{ matrix.edition }}
+          WEATHER_EXPECT: .12
+        run: python -u qa/mobile-weather/check.py ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: weather-${{ matrix.mode }}
+          name: weather-${{ matrix.engine }}-${{ matrix.edition }}
           path: mobile-weather-results
           retention-days: 7
