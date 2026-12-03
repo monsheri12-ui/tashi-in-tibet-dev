@@ -11,9 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {engine: chrome, edition: main}
-          - {engine: chrome, edition: developer}
-          - {engine: webkit, edition: main}
+          - {engine: chrome, edition: main, version: "1.0.8.12"}
+          - {engine: chrome, edition: developer, version: "dev-1.0.6.12"}
+          - {engine: webkit, edition: main, version: "1.0.8.12"}
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
       - name: Test the published game
         env:
           WEATHER_EDITION: ${{ matrix.edition }}
-          WEATHER_EXPECT: .12
+          WEATHER_EXPECT: ${{ matrix.version }}
         run: python -u qa/mobile-weather/check.py ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
         if: always()
