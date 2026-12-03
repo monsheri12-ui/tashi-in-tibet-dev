@@ -45,7 +45,12 @@ window.narrowQA=(()=>{
   }
   return worldPanel?.kind;
  }
- function profile(){return {current:current?.id,type:current?.type,correct:current?.correct,choice:option,passed,scene:GameWorld.frame().scene,panel:worldPanel?.kind,topic:worldPanel?.topic}}
+ function film(mode='immersed'){
+  zone('cinema',mode);practiceOnly=false;
+  openFollowup('everyday-film-choice','funny');
+  if(current?.id!=='everyday-film-choice-choose')throw Error('Cinema episode did not start: '+current?.id);
+ }
+ function profile(){return {followup:current?.followup,repeat:current?._followupRepeat,approached:current?.actionPicked,interact:current?.interactFirst,dayType:current?._dailyExercise,current:current?.id,type:current?.type,correct:current?.correct,choice:option,passed,scene:GameWorld.frame().scene,panel:worldPanel?.kind,topic:worldPanel?.topic}}
  function need(value){const d=state.usha;d.ai.request=value;d.ai.nextAt=Date.now()+360000;if(value==='water')d.water=0;else if(value==='feed')d.food=0;GameWorld.refresh(current,effectMap());return true}
- return {index,start,npc,profile,need,shopIds:()=>Array.from(GameShopDialogue.branches.keys()),refocus:()=>GameShell.focus('task'),frame:()=>GameWorld.frame()};
+ return {index,start,npc,film,profile,need,shopIds:()=>Array.from(GameShopDialogue.branches.keys()),refocus:()=>GameShell.focus('task'),frame:()=>GameWorld.frame()};
 })();

@@ -1,6 +1,6 @@
 --- a/assets/journey-layout.css
 +++ b/assets/journey-layout.css
-@@ -768,0 +769,123 @@
+@@ -768,0 +769,146 @@
 +
 +/* Keep the full silhouette inside the logo at phone sizes. */
 +#scene-caption-line:empty,:is(#game-app,#modal[data-page-dialogue]) #answer-pages[hidden],:is(#game-app,#modal[data-page-dialogue]) #answer-pages [hidden],#game-app .pet-request-link[hidden]{display:none!important}
@@ -124,6 +124,29 @@
 +#modal[data-page-dialogue] .doctor-module [data-doctor-select]{padding:3px 5px!important;min-height:44px}
 +#modal[data-page-dialogue] [data-doctor-select] .doctor-symptom-picture{width:100%;height:57px;min-height:0}
 +#modal[data-page-dialogue] #modal-body .option{padding-block:4px}
++#game-app #game-shell[data-page-reader] #challenge .walk-buttons{grid-template-columns:minmax(0,1fr);gap:4px}
++#game-app #game-shell[data-page-reader] .walk-buttons button .bo{font:22px/1.65 var(--bo)!important}
++#game-app #game-shell[data-page-reader] #challenge .comparison-pair{grid-template-columns:minmax(0,1fr);gap:4px}
++#game-app #game-shell[data-page-reader] #challenge .comparison-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-content:center;align-items:center;gap:0 6px;text-align:start;min-height:44px;padding:3px 5px}
++#game-app #game-shell[data-page-reader] .comparison-card img{width:36px;height:36px;max-height:36px;object-fit:contain;grid-column:1;grid-row:1/span 2;margin:0}
++#game-app #game-shell[data-page-reader] .comparison-card .bo{grid-column:2;font:22px/1.6 var(--bo)!important}
++#game-app #game-shell[data-page-reader] .comparison-card small{grid-column:3;grid-row:1/span 2;font-size:12px;line-height:1.35}
++#modal[data-page-dialogue][open]{gap:0}
++#modal[data-page-dialogue] #modal-body,#modal[data-page-dialogue] #modal-study-tools{margin:0}
++#modal[data-page-dialogue] .modal-head :is(#modal-close,#question-page){box-sizing:border-box;min-height:44px;height:44px;margin:0;padding:1px 6px;line-height:1.25}
++#modal[data-page-dialogue] #modal-close{width:44px;min-width:44px}
++@media(min-width:451px) and (max-width:679px) and (orientation:landscape) and (max-height:480px){
++ #modal[data-page-dialogue][open]{display:grid;grid-template-columns:clamp(106px,21vw,136px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
++ #modal[data-page-dialogue] .modal-head{grid-area:1/1/3/2;align-content:center;justify-content:center;align-items:center;flex-wrap:wrap;gap:1px 3px;overflow:auto;padding:2px}
++ #modal[data-page-dialogue] #modal-title{flex:1 1 100%;text-align:center;line-height:1.28;font-size:15px}
++ #modal[data-page-dialogue] .modal-head #question-page{max-width:100%;min-width:44px}
++ #modal[data-page-dialogue] #modal-body{grid-area:1/2;height:100%;border-inline-start:1px solid #bc9c70}
++ #modal[data-page-dialogue] #answer-pages{grid-area:2/2}
++ #modal[data-page-dialogue][data-read-question]:has(#modal-study-tools:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto}
++ #modal[data-page-dialogue][data-read-question] #modal-study-tools:not([hidden]){grid-area:1/2}
++ #modal[data-page-dialogue][data-read-question]:has(#modal-study-tools:not([hidden])) #modal-body{grid-area:2/2}
++ #modal[data-page-dialogue][data-read-question]:has(#modal-study-tools:not([hidden])) #answer-pages{grid-area:3/2}
++}
 --- a/assets/js/game-08.js
 +++ b/assets/js/game-08.js
 @@ -452,2 +452,2 @@
@@ -163,7 +186,7 @@
 +    sceneLayer('mobile',()=>GameUshaArt.draw({g,scene:physicalScene(),task,effects,fox,frame,hotspot,width:size.width,layer:(name,draw)=>sceneLayer(name,()=>draw(g)),foreground:draw=>heroOverlays.push(draw),careVisual:ushaCareVisual(),catPosition:catVisualPosition,onNeed:GameShell.petNeed}));
 --- a/assets/js/game-16.js
 +++ b/assets/js/game-16.js
-@@ -33,0 +34,141 @@
+@@ -33,0 +34,151 @@
 + // A small iframe needs an answer and an action at the same time. The printed
 + // lesson stays in normal reading order. Page breaks respect whole controls.
 + const captionSlot=document.createElement('div');captionSlot.id='scene-caption-line';toolbar.prepend(captionSlot);
@@ -221,7 +244,7 @@
 + function updateArrows(){
 +  if(!question.hidden){
 +   const reading=readCue,en=GameLocale.language==='en';
-+   const label=GameLocale.immersed?(reading?tr('Ответ'):tr('Вопрос')):reading?(en?'Answers':'К ответам'):(previous.key?.startsWith('panel:')?(en?'Dialogue':'Реплика'):(en?'Question':'Вопрос'));
++   const label=GameLocale.immersed?(reading?'ལན།':'དྲི་བ།'):reading?(en?'Answers':'К ответам'):(previous.key?.startsWith('panel:')?(en?'Dialogue':'Реплика'):(en?'Question':'Вопрос'));
 +   if(question.textContent!==label)question.textContent=label;
 +   question.lang=GameLocale.immersed?'bo':GameLocale.language;
 +  }
@@ -237,7 +260,21 @@
 +  if(offset!==undefined){pane.scrollTop=offset;readCue=offset<answerOffset-3;updateArrows()}
 + }
 + prevPage.onclick=()=>turnPage(-1);nextPage.onclick=()=>turnPage(1);
-+ confirmAnswer.onclick=()=>{if(primaryAction?.isConnected&&!primaryAction.disabled)primaryAction.click()};
++ let lastSubmitAt=-Infinity,lastSubmitKey='';
++ confirmAnswer.onclick=event=>{
++  const action=primaryAction;
++  if(event.detail>1||!action?.isConnected||action.disabled)return;
++  const now=performance.now();
++  if(action.id==='next'&&previous.key===lastSubmitKey&&now-lastSubmitAt<350)return;
++  if(action.id==='check'){lastSubmitAt=now;lastSubmitKey=previous.key}
++  action.click();
++ };
++ function placeModal(){
++  if(modalLesson){
++   const top=Math.round(viewport.getBoundingClientRect().bottom);
++   modal.style.setProperty('--dialogue-top',top+'px');modal.style.setProperty('--dialogue-height',Math.max(1,Math.min(innerHeight,app.getBoundingClientRect().bottom)-top)+'px');
++  }
++ }
 + function preparePages(){
 +  const inModal=isCompact&&modal.open&&!!modalBody.querySelector(modalAnswers)&&!app.hidden;
 +  if(inModal!==modalLesson){
@@ -245,10 +282,6 @@
 +   modal.toggleAttribute('data-page-dialogue',inModal);
 +   if(inModal){modal.append(pagesBar);modal.querySelector('.modal-head').insertBefore(question,$('modal-close'))}
 +   else{dock.append(pagesBar);sceneTools.before(question)}
-+  }
-+  if(inModal){
-+   const top=Math.round(viewport.getBoundingClientRect().bottom);
-+   modal.style.setProperty('--dialogue-top',top+'px');modal.style.setProperty('--dialogue-height',Math.max(1,Math.min(innerHeight,app.getBoundingClientRect().bottom)-top)+'px');
 +  }
 +  const content=inModal?modalBody:$('challenge'),active=isCompact&&(inModal||!shell.hasAttribute('data-reading-task'))&&!app.hidden;
 +  const original=active&&content.querySelector('#next:not([hidden]),#day-next:not([hidden]),#check:not([hidden]),#resident-meaning-check,[data-regional-story="meaning"],[data-regional-story="next"],[data-shop-check],[data-shop-next],[data-doctor-check],[data-doctor-next],[data-police-check],[data-police-next],[data-police-story-check],[data-police-story-next],[data-hh-check],[data-hh-next],[data-rx-check],#phrase-next,#lex-next')||null;
@@ -305,10 +338,10 @@
 + new MutationObserver(scheduleFit).observe(modal,{attributes:true,attributeFilter:['open','class']});
 + new MutationObserver(()=>{if(isCompact&&modal.open)scheduleFit()}).observe(modalBody,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
 +
-@@ -40 +181 @@
+@@ -40 +191 @@
 -  help.setAttribute('aria-label',helpLabel);help.title=helpLabel;
 +  help.dataset.label=helpLabel;help.setAttribute('aria-label',helpLabel);if(isCompact)help.removeAttribute('title');else help.title=helpLabel;
-@@ -67,0 +209,10 @@
+@@ -67,0 +219,10 @@
 + function releaseReplies(){
 +  if(!reply)return;
 +  const {group,stem,items,nav,submit,marker}=reply;
@@ -319,46 +352,49 @@
 +  }
 +  reply=null;replyKey='';delete shell.dataset.replyDock;
 + }
-@@ -68,0 +220 @@
+@@ -68,0 +230 @@
 +  if(isCompact){releaseReplies();return}
-@@ -83 +235 @@
+@@ -83 +245 @@
 -  if(submit&&!submit.hidden){submit.classList.add('reply-submit');nav.after(submit)}
 +  let marker=null;if(submit&&!submit.hidden){marker=document.createComment('action');submit.before(marker);submit.classList.add('reply-submit');nav.after(submit)}
-@@ -86 +238 @@
+@@ -86 +248 @@
 -  reply={group,owner,stem,nav,prev,count,more,submit,items:[...group.children].filter(b=>b.matches('button')),pages:[],stamp:''};
 +  reply={group,owner,stem,marker,nav,prev,count,more,submit,items:[...group.children].filter(b=>b.matches('button')),pages:[],stamp:''};
-@@ -146,0 +299,4 @@
+@@ -146,0 +309,4 @@
 +  if(shell.hasAttribute('data-page-reader')){
 +   const minimum=Math.min(naturalHeight,clamp(available*.31,60,176));
 +   reserve=Math.min(available-minimum,needed+(pagesBar.hidden?0:pagesBar.offsetHeight));
 +  }
-@@ -180,0 +337,5 @@
+@@ -180,0 +347,5 @@
 +  const narrow=app.clientWidth<=679;
 +  if(isCompact!==narrow){
 +   isCompact=narrow;prepareReplies($('challenge'),previous);refreshControls();GameHotspotCaptions.schedule();
 +  }
 +  preparePages();if(!pending)queuePages();
-@@ -249 +410 @@
+@@ -188 +359 @@
+-  stage.style.height=sceneHeight(ratio,map);
++  stage.style.height=sceneHeight(ratio,map);placeModal();
+@@ -249 +420 @@
 -  zoom.textContent=zoomLabel;zoom.setAttribute('aria-label',zoomLabel);zoom.title=zoomLabel;zoom.setAttribute('aria-pressed',String(!overview));
 +  zoom.textContent=zoomLabel;zoom.setAttribute('aria-label',zoomLabel);if(isCompact)zoom.removeAttribute('title');else zoom.title=zoomLabel;zoom.setAttribute('aria-pressed',String(!overview));
-@@ -264 +425 @@
+@@ -264 +435 @@
 -  if(where==='task')scroll.scrollTop=0;
 +  if(where==='task'){if(shell.hasAttribute('data-page-reader')){openAtAnswer=true;queuePages()}else scroll.scrollTop=0;}
-@@ -318,0 +480 @@
+@@ -318,0 +490 @@
 +  isCompact=app.clientWidth<=679;
-@@ -320 +482 @@
+@@ -320 +492 @@
 -  prepareReplies(content,next);
 +  prepareReplies(content,next);preparePages();
-@@ -342 +504 @@
+@@ -342 +514 @@
 -   scroll.scrollTop=revealClock?0:savedScroll;
 +   if(!shell.hasAttribute('data-page-reader'))scroll.scrollTop=revealClock?0:savedScroll;
-@@ -344 +506 @@
+@@ -344 +516 @@
 -   if(revealExercise&&!reply){const r=exercise.getBoundingClientRect(),view=scroll.getBoundingClientRect();scroll.scrollTop+=r.top-view.top-8;}
 +   if(revealExercise&&!reply&&!isCompact){const r=exercise.getBoundingClientRect(),view=scroll.getBoundingClientRect();scroll.scrollTop+=r.top-view.top-8;}
-@@ -348 +510 @@
+@@ -348 +520 @@
 -   scrollTop=scroll.scrollTop;pending=false;place();
 +   scrollTop=scroll.scrollTop;pending=false;place();queuePages();
-@@ -383 +545,2 @@
+@@ -383 +555,2 @@
 - scheduleFit();return {sync,focus};
 + document.fonts?.ready.then(()=>{scheduleFit();queuePages()});
 + scheduleFit();return {sync,focus,petNeed};

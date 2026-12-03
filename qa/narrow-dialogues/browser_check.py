@@ -23,7 +23,7 @@ def shot(name):page.screenshot(path=dest/(name+'.png'),timeout=12000)
 def js(expr,*a):return frame.evaluate(expr,*a)
 def settled():frame.wait_for_timeout(170)
 def hit(selector):
- return js("""s=>{const b=document.querySelector(s);if(!b)return false;const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.y>=0&&r.bottom<=Math.min(innerHeight,document.querySelector('#game-app').getBoundingClientRect().bottom)+1&&r.width>=1&&r.height>=1&&hit&&b.contains(hit);}""",selector)
+ return js("""s=>{const b=document.querySelector(s);if(!b)return false;const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.y>=0&&r.bottom<=Math.min(innerHeight,document.querySelector('#game-app').hidden?innerHeight:document.querySelector('#game-app').getBoundingClientRect().bottom)+1&&r.width>=1&&r.height>=1&&hit&&b.contains(hit);}""",selector)
 def btn(s):return frame.locator(s).first
 def tap(s):
  verify(hit(s),'Button clipped or covered '+s);btn(s).tap(timeout=4000)
@@ -74,7 +74,7 @@ def reach(sel):
    tap(arrow);frame.wait_for_timeout(18)
  raise AssertionError('No whole actionable page for '+sel)
 def solve_film():
- lesson('everyday-film-choice-choose');g=playfield();choose=js("narrowQA.profile().correct[0]");wrong=js("()=>Array.from(document.querySelectorAll('[data-option]')).map(b=>+b.dataset.option).find(i=>!narrowQA.profile().correct.includes(i))")
+ js("narrowQA.film()");settled();g=playfield();choose=js("narrowQA.profile().correct[0]");wrong=js("()=>Array.from(document.querySelectorAll('[data-option]')).map(b=>+b.dataset.option).find(i=>!narrowQA.profile().correct.includes(i))")
  verify(hit('#answer-confirm'),'Check unavailable');reach('[data-option="'+str(wrong)+'"]');tap('[data-option="'+str(wrong)+'"]');tap('#answer-confirm');settled();verify(not js('narrowQA.profile().passed'),'Wrong answer passed')
  reach('[data-option="'+str(choose)+'"]');tap('[data-option="'+str(choose)+'"]');tap('#answer-confirm');settled();verify(js('narrowQA.profile().passed'),'Correct answer failed');return g
 def bowl(size):
