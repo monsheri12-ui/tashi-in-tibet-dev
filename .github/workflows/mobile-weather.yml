@@ -1,4 +1,4 @@
-name: Mobile weather on the public Tilda page
+name: Dialogue layout on Tilda and developer Pages
 on:
   push:
     branches: [qa/tilda-mobile-weather]
@@ -7,39 +7,28 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {engine: chrome, edition: main, version: "1.0.8.13"}
-          - {engine: chrome, edition: developer, version: "dev-1.0.6.13"}
-          - {engine: webkit, edition: main, version: "1.0.8.13"}
-    timeout-minutes: 14
+        engine: [chrome, webkit]
+        edition: [main, developer]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Test the published game
-        if: matrix.engine == 'chrome'
+      - name: Verify rendered dialogues
         env:
-          WEATHER_EDITION: ${{ matrix.edition }}
-          WEATHER_EXPECT: ${{ matrix.version }}
-        run: python -u qa/mobile-weather/check.py ${{ matrix.engine }}
-      - name: Touch WebKit in the matching browser image
-        if: matrix.engine == 'webkit'
-        env:
-          WEATHER_EDITION: ${{ matrix.edition }}
-          WEATHER_EXPECT: ${{ matrix.version }}
+          DIALOGUE_ENGINE: ${{ matrix.engine }}
+          DIALOGUE_EDITION: ${{ matrix.edition }}
+          DIALOGUE_PREVIEW: "1"
         run: |
-          docker run --rm --ipc=host -e WEATHER_EDITION -e WEATHER_EXPECT \
+          docker run --rm --ipc=host -e DIALOGUE_ENGINE -e DIALOGUE_EDITION -e DIALOGUE_PREVIEW \
             -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/mobile-weather/check.py webkit'
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/narrow-dialogues/browser_check.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: weather-${{ matrix.engine }}-${{ matrix.edition }}
-          path: mobile-weather-results
+          name: dialogue-${{ matrix.engine }}-${{ matrix.edition }}
+          path: dialogue-results
           retention-days: 7
