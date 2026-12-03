@@ -289,7 +289,12 @@ const GameShell=(()=>{
   actions.replaceChildren();if(next.key?.startsWith('panel:')){
    const accept=next.type==='office-work'?content.querySelector('[data-office-action="accept"]'):null;
    if(accept){accept.classList.add('primary');actions.append(accept)}
-   const travel=content.querySelector('.travel-panel [data-travel-action=direction][data-travel-value=destination],.travel-panel [data-travel-action=exit],.travel-panel [data-travel-action=enter],.travel-panel [data-travel-action=arrive]');if(travel)actions.append(travel);if(back)actions.append(back)
+   const travel=content.querySelector('.travel-panel [data-travel-action=direction][data-travel-value=destination],.travel-panel [data-travel-action=exit],.travel-panel [data-travel-action=enter],.travel-panel [data-travel-action=arrive]');if(travel){
+    const title=travel.closest('.travel-panel')?.querySelector('.travel-stage-title');
+    if(title&&['enter','exit','arrive'].includes(travel.dataset.travelAction))title.after(travel);
+    else actions.append(travel);
+   }
+   if(back)actions.append(back)
   }else if(controls)controls.classList.add('inline-task-actions');
   const retry=actions.querySelector('#retry'),skip=actions.querySelector('#skip-task');if(retry){retry.title=retry.textContent;retry.textContent=tr('Заново')}if(skip){skip.title=skip.textContent;skip.textContent=tr('Не знаю')}
   shell.classList.toggle('task-passed',!!next.passed&&next.type!=='summary');

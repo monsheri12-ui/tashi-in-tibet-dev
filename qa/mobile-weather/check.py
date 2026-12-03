@@ -7,6 +7,8 @@ from pathlib import Path
 from driver import Browser,OUT,until
 
 device=sys.argv[1]
+if device=='webkit':
+    from webkit import WebKit as Browser
 watch=Path(__file__).with_name('watch.js').read_text()
 cases=[]
 def record(browser,name,fn):
@@ -46,11 +48,24 @@ def clock(b):
     (OUT/(b.name+'-clock-geometry.json')).write_text(json.dumps(geom,ensure_ascii=False,indent=2))
     tree=b.js("return [...document.querySelector('#challenge').children].map(e=>[e.tagName,e.className,e.offsetHeight,e.textContent.slice(0,50)])")
     answer=b.js("""return [...document.querySelectorAll('.clock-options button,#check')].filter(e=>e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {button:e.id||e.dataset.option,hit:!!hit&&e.contains(hit),bottom:r.bottom}})""")
-    b.tap('.clock-options button');b.tap('#check')
-    time.sleep(.25)
+    until(lambda:b.js("return document.fonts.status==='loaded'&&!document.querySelector('#scene-toast')?.classList.contains('show')"),10)
+    time.sleep(.35)
+    before=b.js('return mobileWeatherTest.bounds()');b.shot('clock-ready')
+    # Exercise both real controls below the scene and verify their states.
+    b.tap('#reading-help-toggle')
+    until(lambda:b.js("return document.querySelector('#reading-help-toggle').getAttribute('aria-expanded')==='true'"),3)
+    b.tap('#reading-help-toggle');time.sleep(.25)
+    b.tap('#scene-zoom')
+    until(lambda:b.js("return document.querySelector('#scene-viewport').classList.contains('is-zoomed')"),3)
+    b.tap('#scene-zoom');time.sleep(.3)
+    b.tap('.clock-options [data-option="0"]')
+    until(lambda:b.js("return !!document.querySelector('.clock-options .chosen')"),4)
+    time.sleep(.35)
+    b.tap('#check')
+    until(lambda:b.js("return !!document.querySelector('#next')?.offsetHeight"),4)
     if not all(x['hit'] and x['bottom']<=geom['size'][1]+1 for x in answer): raise ValueError('Clock controls clipped: '+str(answer)+' '+str(tree))
     if geom['overflow']>1 or geom['boxes']['#scene-zoom']['y']<geom['boxes']['#scene-viewport']['b']-1: raise ValueError('Scene overlay or horizontal overflow')
-    return {'geometry':geom,'reachable':answer,'content':tree,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
+    return {'geometry':geom,'reachable':answer,'content':tree,'ready':before,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
 
 def snapshot(b,label):
     time.sleep(.5)
@@ -71,6 +86,10 @@ def weather(b,kind):
     out={'fixture':meta,'street':snapshot(b,kind+'-street')}
     def checkpoint(): (OUT/(b.name+'-'+kind+'.json')).write_text(json.dumps(out,ensure_ascii=False,indent=2))
     checkpoint()
+    primary=out['street']['geom']['buttons']
+    entry=b.js("const e=document.querySelector('[data-travel-action=enter]'),r=e.getBoundingClientRect();return {y:r.y,b:r.bottom,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
+    out['entryButton']=entry
+    if entry['y']<0 or entry['b']>out['street']['geom']['size'][1]+1 or not entry['hit']:raise ValueError('Entrance needs scrolling '+str(primary))
     b.tap('[data-travel-action=enter]')
     until(lambda:b.js("return GameWorld.frame().scene==='home'"),12)
     out['home']=snapshot(b,kind+'-home');checkpoint()
@@ -110,7 +129,7 @@ def weather(b,kind):
     out['touch']=b.js('return window.mobilePointerLog.slice(-12)')
     return out
 
-sizes=[(354,489),(320,568),(390,844)] if device=='chrome' else [(375,667)]
+sizes=[(354,489),(320,568),(390,844),(568,360),(768,1024),(1280,800)] if device=='chrome' else [(354,489),(390,844)]
 for i,(width,height) in enumerate(sizes):
     b=None
     try:
