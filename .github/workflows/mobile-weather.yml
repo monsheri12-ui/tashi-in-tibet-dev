@@ -1,0 +1,35 @@
+name: Mobile weather on the public Tilda page
+on:
+  push:
+    branches: [qa/tilda-mobile-weather]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            device: chrome
+          - runner: macos-15
+            device: ios-simulator
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Safari on iPhone Simulator
+        if: matrix.device == 'ios-simulator'
+        run: |
+          sudo safaridriver --enable
+          python3 qa/mobile-weather/ios.py
+      - name: Run against the public embed
+        run: python3 -u qa/mobile-weather/check.py ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weather-${{ matrix.device }}
+          path: mobile-weather-results
+          retention-days: 7
