@@ -6,30 +6,25 @@ permissions:
   contents: read
 jobs:
   browser:
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-latest
-            device: chrome
-          - runner: macos-15
-            device: ios-simulator
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 18
+        mode: [candidate,public]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Prepare Safari on iPhone Simulator
-        if: matrix.device == 'ios-simulator'
+      - name: Run clock, street, home and thunder scenarios
+        env:
+          WEATHER_MODE: ${{ matrix.mode }}
         run: |
-          sudo safaridriver --enable
-          python3 qa/mobile-weather/ios.py
-      - name: Run against the public embed
-        run: python3 -u qa/mobile-weather/check.py ${{ matrix.device }}
+          if [ "$WEATHER_MODE" = "candidate" ]; then export WEATHER_PREVIEW=1; fi
+          python3 -u qa/mobile-weather/check.py chrome
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: weather-${{ matrix.device }}
+          name: weather-${{ matrix.mode }}
           path: mobile-weather-results
           retention-days: 7

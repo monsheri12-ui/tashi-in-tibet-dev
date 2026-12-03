@@ -1,0 +1,47 @@
+
+/* Keep the room, the instrument and all four answers usable in a narrow embed. */
+#game-app #game-shell .dialogue-bar :is(#scene-zoom,#reading-help-toggle) {
+ font-family:system-ui,Tibetan,sans-serif;
+}
+@container (max-width:450px) {
+ #game-app #game-shell .dialogue-bar .scene-tools {min-width:0;margin-inline-start:0}
+ #game-app #game-shell .dialogue-bar button:is(#scene-zoom,#reading-help-toggle) {
+  position:relative;flex:none;box-sizing:border-box;width:44px;min-width:44px;height:44px;
+  padding:0;overflow:hidden;color:#64462e;background-color:#f5e4c6;
+  border:1px solid #bd9b70;border-radius:7px;text-decoration:none;font-size:0;line-height:1;
+ }
+ #game-app #game-shell .dialogue-bar #scene-zoom::before {
+  content:"";position:absolute;left:11px;top:9px;width:15px;height:15px;
+  border:2px solid currentColor;border-radius:50%;box-sizing:content-box;
+  background:linear-gradient(currentColor,currentColor) center/8px 2px no-repeat,
+             linear-gradient(currentColor,currentColor) center/2px 8px no-repeat;
+ }
+ #game-app #game-shell .dialogue-bar #scene-zoom[aria-pressed=true]::before {
+  background:linear-gradient(currentColor,currentColor) center/8px 2px no-repeat;
+ }
+ #game-app #game-shell .dialogue-bar #scene-zoom::after {
+  content:"";position:absolute;left:26px;top:25px;width:9px;height:3px;
+  border-radius:2px;background:currentColor;transform-origin:0 50%;transform:rotate(45deg);
+ }
+ #game-app #game-shell .dialogue-bar #reading-help-toggle::before {
+  content:"?";display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;
+  border:2px solid currentColor;border-radius:50%;font:bold 17px/1 Georgia,serif;
+ }
+ #game-app #game-shell .dialogue-bar #reading-help-toggle[aria-expanded=true] {background:#dec39b}
+ #game-app #game-shell[data-reading-task=clock] .dialogue-bar {
+  display:grid;grid-template-columns:clamp(60px,17cqw,75px) minmax(0,1fr) auto auto;
+  grid-template-rows:auto;gap:4px;align-items:center;padding:3px 7px;
+ }
+ #game-app #game-shell[data-reading-task=clock] #reading-dial {grid-area:1/1}
+ #game-app #game-shell[data-reading-task=clock] #panel-objective {
+  grid-area:1/2;align-self:center;min-width:0;overflow-wrap:anywhere;
+ }
+ #game-app #game-shell[data-reading-task=clock] .scene-tools {grid-area:1/3;margin:0}
+ #game-app #game-shell[data-reading-task=clock] #reading-help-toggle {grid-area:1/4}
+ #game-app #game-shell[data-reading-task=clock] #challenge {padding:3px 8px}
+ #game-app #game-shell[data-reading-task=clock] #challenge .clock-options {gap:2px}
+ #game-app #game-shell[data-reading-task=clock] #challenge .clock-options .option[lang=bo] {
+  min-height:44px;padding-block:1px;line-height:1.75!important;
+ }
+ #game-app #game-shell[data-reading-task=clock] #challenge .inline-task-actions {margin-block:3px 0}
+}

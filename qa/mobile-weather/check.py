@@ -1,4 +1,8 @@
-import json,sys,time,traceback
+import json,sys,time,traceback,os
+if os.getenv("WEATHER_PREVIEW"):
+    os.environ["WEATHER_URL"]="http://127.0.0.1:8383/"
+    from preview import serve
+    preview_server=serve()
 from pathlib import Path
 from driver import Browser,OUT,until
 
@@ -39,10 +43,13 @@ def clock(b):
     time.sleep(.5)
     geom=b.js('return mobileWeatherTest.bounds()')
     b.shot('clock')
+    tree=b.js("return [...document.querySelector('#challenge').children].map(e=>[e.tagName,e.className,e.offsetHeight,e.textContent.slice(0,50)])")
     answer=b.js("""return [...document.querySelectorAll('.clock-options button,#check')].filter(e=>e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {button:e.id||e.dataset.option,hit:!!hit&&e.contains(hit),bottom:r.bottom}})""")
     b.tap('.clock-options button');b.tap('#check')
     time.sleep(.25)
-    return {'geometry':geom,'reachable':answer,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
+    if not all(x['hit'] and x['bottom']<=geom['size'][1]+1 for x in answer): raise ValueError('Clock controls clipped: '+str(answer)+' '+str(tree))
+    if geom['overflow']>1 or geom['boxes']['#scene-zoom']['y']<geom['boxes']['#scene-viewport']['b']-1: raise ValueError('Scene overlay or horizontal overflow')
+    return {'geometry':geom,'reachable':answer,'content':tree,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
 
 def snapshot(b,label):
     time.sleep(.5)
@@ -61,18 +68,25 @@ def weather(b,kind):
     meta=seed(b,kind)
     until(lambda:b.js("return !!document.querySelector('[data-travel-action=enter]')?.offsetHeight"),7)
     out={'fixture':meta,'street':snapshot(b,kind+'-street')}
+    def checkpoint(): (OUT/(b.name+'-'+kind+'.json')).write_text(json.dumps(out,ensure_ascii=False,indent=2))
+    checkpoint()
     b.tap('[data-travel-action=enter]')
     until(lambda:b.js("return GameWorld.frame().scene==='home'"),12)
-    out['home']=snapshot(b,kind+'-home')
+    out['home']=snapshot(b,kind+'-home');checkpoint()
     b.tap('#hotspots [data-object=door]')
     until(lambda:b.js("return !!document.querySelector('[data-option]')?.offsetHeight"),10)
+    for _ in range(6):
+        if b.js("return !!document.querySelector('[data-option=\"0\"]')?.offsetHeight"):break
+        if b.js("return !!document.querySelector('.reply-pager button:last-child:not(:disabled)')?.offsetHeight"):
+            b.tap('.reply-pager button:last-child:not(:disabled)');time.sleep(.15)
+        else: break
     b.tap('[data-option="0"]');b.tap('#check')
     until(lambda:b.js("return !!document.querySelector('#next')?.offsetHeight"),6)
     b.tap('#next')
     until(lambda:b.js("return !!document.querySelector('#hotspots [data-object=map-district-travel]')"),12)
     b.tap('#hotspots [data-object=map-district-travel]');b.tap('#hotspots [data-object=place-street]')
     until(lambda:b.js("return GameWorld.frame().scene==='street'"),12)
-    out['streetAgain']=snapshot(b,kind+'-outside-again')
+    out['streetAgain']=snapshot(b,kind+'-outside-again');checkpoint()
     if kind=='thunderstorm':
         for when in ['scheduled','playing']:
             pattern='v.when-v.now>.16' if when=='scheduled' else 'v.now>v.when+.18&&v.now<v.when+v.duration-.45'
@@ -81,8 +95,16 @@ def weather(b,kind):
             row={'voice':t,'menu':freeze(b)}
             time.sleep(.9);row['later']=freeze(b)
             row['stops']=b.js("return mobileWeatherTest.events.filter(e=>e.id===arguments[0]&&e.action==='stop')",t['id'])
-            out[when]=row;b.shot(kind+'-menu-'+when)
+            out[when]=row;checkpoint();b.shot(kind+'-menu-'+when)
             b.tap('#menu-continue')
+    for side in ('street','home','streetAgain'):
+        measurement=out[side]
+        if measurement['w']['condition']!=kind or not measurement['movement']['changed']:raise ValueError(side+' weather motion or condition '+str(measurement['movement'])+' '+str(measurement['w']))
+    def mean(side):return sum(x['rms'] for x in out[side]['audio'])/len(out[side]['audio'])
+    if min(mean('street'),mean('streetAgain'))<=0 or mean('home')>=max(mean('street'),mean('streetAgain'))*.75:raise ValueError('Unexpected weather levels')
+    if kind=='thunderstorm':
+        for k in ('scheduled','playing'):
+            if not out[k]['stops'] or out[k]['later']['sound']['rms']>.0001:raise ValueError('Thunder still playing in menu '+k)
     out['touch']=b.js('return window.mobilePointerLog.slice(-12)')
     return out
 

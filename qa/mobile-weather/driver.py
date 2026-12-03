@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 BASE='http://localhost:4457'
 ELEMENT='element-6066-11e4-a52e-4f735466cecf'
 OUT=Path('mobile-weather-results')
-URL='https://foxsaywawa.tilda.ws/tashi-in-tibet'
+URL=os.getenv('WEATHER_URL','https://foxsaywawa.tilda.ws/tashi-in-tibet')
 
 def request(method,url,body=None,timeout=120):
     payload=json.dumps(body).encode() if body is not None else None
@@ -70,7 +70,7 @@ class Browser:
         self.do('POST','/url',{'url':URL})
         frame=until(lambda:self.js("return document.querySelector('#tashi-tilda iframe')"),75)
         self.top=self.js("const r=arguments[0].getBoundingClientRect();return {url:location.href,src:arguments[0].src,viewport:[innerWidth,innerHeight],iframe:[r.x,r.y,r.width,r.height],overflow:document.documentElement.scrollWidth-innerWidth}",frame)
-        assert self.top['src']=='https://monsheri12-ui.github.io/tashi-in-tibet/'
+        assert self.top['src'] in ['https://monsheri12-ui.github.io/tashi-in-tibet/','http://127.0.0.1:8383/game/']
         self.do('POST','/frame',{'id':frame})
         until(lambda:self.js("return !document.documentElement.hasAttribute('data-boot')&&document.querySelector('#start-button')?.getBoundingClientRect().height>0"),145)
         self.game=self.js("return {url:location.href,version:document.querySelector('link[href*=\"book-style.css\"]').getAttribute('href'),agent:navigator.userAgent,size:[innerWidth,innerHeight],touch:navigator.maxTouchPoints}")
@@ -79,13 +79,14 @@ class Browser:
     def element(self,css):
         return self.js("return document.querySelector(arguments[0])",css)
     def tap(self,css):
-        elem=until(lambda:self.element(css),12)
+        def target():
+            return self.js("""const e=[...document.querySelectorAll(arguments[0])].find(b=>b.getBoundingClientRect().height);if(!e)return null;e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();const x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);const hit=document.elementFromPoint(x,y);return e.contains(hit)?{x,y,element:e}:null""",css)
+        pt=until(target,12)
         if self.device=='chrome':
-            self.js("arguments[0].scrollIntoView({block:'nearest', inline:'nearest'})",elem)
-            self.do('POST','/actions',{'actions':[{'type':'pointer','id':'touch','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'origin':elem,'x':0,'y':0},{'type':'pointerDown','button':0},{'type':'pause','duration':45},{'type':'pointerUp','button':0}]}]})
+            self.do('POST','/actions',{'actions':[{'type':'pointer','id':'touch','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'origin':'viewport','x':pt['x'],'y':pt['y']},{'type':'pointerDown','button':0},{'type':'pause','duration':40},{'type':'pointerUp','button':0}]}]})
             self.do('DELETE','/actions')
         else:
-            self.do('POST','/element/'+elem[ELEMENT]+'/click',{})
+            self.do('POST','/element/'+pt['element'][ELEMENT]+'/click',{})
     def shot(self,name):
         file=OUT/(self.name+'-'+name+'.png')
         file.write_bytes(base64.b64decode(self.do('GET','/screenshot')))
