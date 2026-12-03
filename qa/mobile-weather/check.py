@@ -1,10 +1,106 @@
-import json,sys
-from driver import Browser, OUT
+import json,sys,time,traceback
+from pathlib import Path
+from driver import Browser,OUT,until
+
 device=sys.argv[1]
-b=Browser(device)
-try:
-    b.entry()
-    b.shot('entry')
-    (OUT/(b.name+'.json')).write_text(json.dumps({'top':b.top,'game':b.game},ensure_ascii=False))
-finally:
-    b.close()
+watch=Path(__file__).with_name('watch.js').read_text()
+cases=[]
+def record(browser,name,fn):
+    item={'case':name,'browser':browser.name}
+    cases.append(item)
+    try:
+        item['result']=fn();item['status']='passed'
+    except Exception as err:
+        item.update(status='failed',error=str(err),trace=traceback.format_exc()[-1000:])
+        try:
+            item['debug']=browser.js("""return {visible:[...document.querySelectorAll('button')].filter(e=>e.offsetHeight).map(e=>[e.id,e.dataset.object||e.dataset.action||e.dataset.travelAction,e.textContent.trim().slice(0,32)]).slice(-65),page:document.body.className,task:document.querySelector('#game-shell')?.dataset.taskType,activity:document.querySelector('#challenge')?.innerText?.slice(0,400),scene:GameWorld.frame()?.scene,notice:document.querySelector('#toast')?.textContent,foot:document.querySelector('#feedback')?.innerText}""")
+            browser.shot(name+'-failure')
+        except Exception: pass
+    print('CASE',name,item['status'],item.get('error',''),flush=True)
+    (OUT/(device+'-results.json')).write_text(json.dumps(cases,ensure_ascii=False,indent=2))
+    return item
+
+def open_game(b):
+    b.entry();b.js(watch)
+    b.js("""window.mobilePointerLog=[];document.addEventListener('pointerup',e=>window.mobilePointerLog.push({trusted:e.isTrusted,type:e.pointerType,to:e.target.closest('button')?.id||e.target.tagName}),true)""")
+    if b.js("return document.querySelector('#cat-sound-toggle').checked"): b.tap('label:has(#cat-sound-toggle)')
+    b.tap('#start-button')
+    until(lambda:b.js("return document.body.classList.contains('in-game')"),15)
+    return {'parent':b.top,'child':b.game,'pointer':b.js('return window.mobilePointerLog')}
+
+def seed(b,kind):
+    meta=b.js('return mobileWeatherTest.seed(arguments[0])',kind)
+    time.sleep(.7)
+    return meta
+
+def clock(b):
+    seed(b,'clock')
+    until(lambda:b.js("return !!document.querySelector('.clock-options button')"),10)
+    time.sleep(.5)
+    geom=b.js('return mobileWeatherTest.bounds()')
+    b.shot('clock')
+    answer=b.js("""return [...document.querySelectorAll('.clock-options button,#check')].filter(e=>e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {button:e.id||e.dataset.option,hit:!!hit&&e.contains(hit),bottom:r.bottom}})""")
+    b.tap('.clock-options button');b.tap('#check')
+    time.sleep(.25)
+    return {'geometry':geom,'reachable':answer,'answered':b.js("return {feedback:document.querySelector('#feedback')?.innerText||'',next:!!document.querySelector('#next')?.offsetHeight,pointer:window.mobilePointerLog.slice(-3)}")}
+
+def snapshot(b,label):
+    time.sleep(.5)
+    state=b.js('return {w:mobileWeatherTest.weather(),scene:GameWorld.frame().scene,geom:mobileWeatherTest.bounds()}')
+    state['audio']=[]
+    for _ in range(5):
+        state['audio'].append(b.js('return mobileWeatherTest.sound()'));time.sleep(.09)
+    state['movement']=b.asyncjs('const done=arguments[arguments.length-1];mobileWeatherTest.motion().then(done);')
+    b.shot(label)
+    return state
+
+def freeze(b):
+    return b.js('return {sound:mobileWeatherTest.sound(),n:mobileWeatherTest.events.length,modal:document.querySelector("dialog[open]")?.id||null}')
+
+def weather(b,kind):
+    meta=seed(b,kind)
+    until(lambda:b.js("return !!document.querySelector('[data-travel-action=enter]')?.offsetHeight"),7)
+    out={'fixture':meta,'street':snapshot(b,kind+'-street')}
+    b.tap('[data-travel-action=enter]')
+    until(lambda:b.js("return GameWorld.frame().scene==='home'"),12)
+    out['home']=snapshot(b,kind+'-home')
+    b.tap('#hotspots [data-object=door]')
+    until(lambda:b.js("return !!document.querySelector('[data-option]')?.offsetHeight"),10)
+    b.tap('[data-option="0"]');b.tap('#check')
+    until(lambda:b.js("return !!document.querySelector('#next')?.offsetHeight"),6)
+    b.tap('#next')
+    until(lambda:b.js("return !!document.querySelector('#hotspots [data-object=map-district-travel]')"),12)
+    b.tap('#hotspots [data-object=map-district-travel]');b.tap('#hotspots [data-object=place-street]')
+    until(lambda:b.js("return GameWorld.frame().scene==='street'"),12)
+    out['streetAgain']=snapshot(b,kind+'-outside-again')
+    if kind=='thunderstorm':
+        for when in ['scheduled','playing']:
+            pattern='v.when-v.now>.16' if when=='scheduled' else 'v.now>v.when+.18&&v.now<v.when+v.duration-.45'
+            t=until(lambda:b.js('return mobileWeatherTest.sound().thunder.find(v=>'+pattern+')||null'),48)
+            b.tap('#menu-open');time.sleep(.32)
+            row={'voice':t,'menu':freeze(b)}
+            time.sleep(.9);row['later']=freeze(b)
+            row['stops']=b.js("return mobileWeatherTest.events.filter(e=>e.id===arguments[0]&&e.action==='stop')",t['id'])
+            out[when]=row;b.shot(kind+'-menu-'+when)
+            b.tap('#menu-continue')
+    out['touch']=b.js('return window.mobilePointerLog.slice(-12)')
+    return out
+
+sizes=[(354,489),(320,568),(390,844)] if device=='chrome' else [(375,667)]
+for i,(width,height) in enumerate(sizes):
+    b=None
+    try:
+        b=Browser(device,width,height)
+        if record(b,'start-'+str(width),lambda:open_game(b))['status']=='passed':
+            record(b,'clock-'+str(width),lambda:clock(b))
+            if i==0:
+                for kind in ['rain','hail','thunderstorm']:
+                    record(b,kind,lambda k=kind:weather(b,k))
+    except Exception as err:
+        print(traceback.format_exc(),flush=True)
+        cases.append({'case':'session','size':[width,height],'error':str(err),'status':'failed'})
+    finally:
+        if b:b.close()
+        OUT.mkdir(exist_ok=True)
+        (OUT/(device+'-results.json')).write_text(json.dumps(cases,ensure_ascii=False,indent=2))
+if any(c.get('status')!='passed' for c in cases): sys.exit(1)

@@ -22,5 +22,12 @@ print('Using iOS',newest,device['name'],flush=True)
 if device['state']!='Booted':
     apple('boot',udid)
 apple('bootstatus',udid,'-b')
+from pathlib import Path
+import time
+out=Path('mobile-weather-results')
+out.mkdir(exist_ok=True)
+apple('openurl',udid,'https://foxsaywawa.tilda.ws/tashi-in-tibet')
+time.sleep(16)
+apple('io',udid,'screenshot',str(out/'iOS-Safari-Tilda.png'))
 with open(os.environ['GITHUB_ENV'],'a') as f:
     f.write('WEATHER_SIM_UDID='+udid+'\n')
