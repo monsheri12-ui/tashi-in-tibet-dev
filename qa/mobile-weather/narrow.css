@@ -99,3 +99,8 @@
   }
  }
 }
+@media (min-width:451px) and (max-width:679px) and (orientation:landscape) and (max-height:400px) {
+ #game-app:has(#game-shell) .game-hud {box-sizing:border-box;height:48px;min-height:48px;padding-block:0;align-items:center}
+ #game-app #game-shell[data-reading-task=clock] #challenge {padding-block:1px}
+ #game-app #game-shell[data-reading-task=clock] #challenge .inline-task-actions {margin-block:1px 0}
+}
