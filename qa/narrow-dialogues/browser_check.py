@@ -97,7 +97,13 @@ def story(id):
 def restore():
  page.set_viewport_size({'width':390,'height':844});lesson('everyday-film-choice-choose');target='[data-option="0"]';reach(target);tap(target);value=js('narrowQA.profile().choice')
  page.set_viewport_size({'width':1280,'height':800});settled();verify(not btn('#answer-pages').is_visible(),'Mobile footer on desktop');verify(js('narrowQA.profile().choice')==value,'Selection changed')
- page.set_viewport_size({'width':320,'height':568});settled();verify(js('narrowQA.profile().choice')==value and hit('#answer-confirm'),'Selection lost after resize');return value
+ page.set_viewport_size({'width':320,'height':568})
+ until=time.monotonic()+3
+ while time.monotonic()<until and not (hit('#answer-confirm') and hit('#answer-more')):frame.wait_for_timeout(65)
+ verify(js('narrowQA.profile().choice')==value,'Selected option changed after rotation')
+ if not (hit('#answer-confirm') and hit('#answer-more')):
+  raise AssertionError(js("""()=>({window:[innerWidth,innerHeight],app:document.querySelector('#game-app').getBoundingClientRect().toJSON(),reader:document.querySelector('#game-shell').hasAttribute('data-page-reader'),scroll:[document.querySelector('#dialogue-scroll').clientHeight,document.querySelector('#dialogue-scroll').scrollHeight],footer:['#answer-confirm','#answer-more','#answer-pages'].map(s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return [s,el.hidden,r.y,r.bottom,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id]})})"""))
+ reach('[data-option="1"]');verify(js('narrowQA.profile().choice')==value,'Paging changed selection');return value
 with sync_playwright() as pw:
  browser=(pw.chromium if engine=='chrome' else pw.webkit).launch(args=['--no-sandbox'] if engine=='chrome' else [])
  context=browser.new_context(viewport={'width':354,'height':489},is_mobile=True,has_touch=True,device_scale_factor=2,locale='ru-RU')
