@@ -2,7 +2,8 @@
 import json
 import os
 from pathlib import Path
-from time import perf_counter
+from time import monotonic, perf_counter, sleep
+from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 
@@ -10,6 +11,7 @@ phase = os.environ["READY_PHASE"]
 engine = os.environ["READY_ENGINE"]
 target = os.environ["READY_EDITION"]
 site = "https://foxsaywawa.tilda.ws/tashi-in-tibet" if target == "main" else "https://monsheri12-ui.github.io/tashi-in-tibet-dev/"
+game_site = f"https://monsheri12-ui.github.io/tashi-in-tibet{'-dev' if target=='developer' else ''}/"
 output = Path("ready-results")
 output.mkdir(exist_ok=True)
 key = "tibetan-fox-working-week-v1"
@@ -41,6 +43,14 @@ def enter(context, net=False):
         })
     started = perf_counter()
     page.goto(site,wait_until="domcontentloaded",timeout=115000)
+    frame = mount(page)
+    ms = round((perf_counter()-started)*1000)
+    href=frame.locator('link[href*="journey-layout"]').get_attribute("href")
+    assert href.endswith(".14" if phase=="baseline" else ".15"),href
+    return page, frame, page_errors, ms
+
+
+def mount(page):
     if target == "main":
         root=page.locator('iframe[src*="tashi-in-tibet"]').first
         root.wait_for(state="attached",timeout=80000)
@@ -49,10 +59,7 @@ def enter(context, net=False):
     else:
         frame=page.main_frame
         frame.wait_for_function("()=>!document.documentElement.hasAttribute('data-boot')&&document.body.dataset.developerBuild==='separate'",timeout=130000)
-    ms = round((perf_counter()-started)*1000)
-    href=frame.locator('link[href*="journey-layout"]').get_attribute("href")
-    assert href.endswith(".14" if phase=="baseline" else ".15"),href
-    return page, frame, page_errors, ms
+    return frame
 
 
 def context():
@@ -75,7 +82,7 @@ def cold():
         if target=="main":
             game.locator("#start-button").tap()
             game.locator("[data-prologue-choice]").first.wait_for(state="visible",timeout=18000)
-            perf["firstAnswerMilliseconds"]=round(milliseconds+(perf_counter()-perf["intraStart"])*1000) if "intraStart" in perf else game.evaluate("Math.round(performance.now())")
+            perf["firstAnswerMilliseconds"]=game.evaluate("Math.round(performance.now())")
         return {"menuMilliseconds":milliseconds,**perf,"url":game.url}
 
 
@@ -115,7 +122,7 @@ def storage(mode):
         if mode=="normal":
             assert game.evaluate("(key)=>!localStorage.getItem(key+'-write-probe')",key)
             page.reload(wait_until="domcontentloaded")
-            game.wait_for_function("()=>!document.documentElement.hasAttribute('data-boot')",timeout=110000)
+            game=mount(page)
             game.locator("#start-button").tap()
         else:
             game.locator("#game-save-warning").tap()
@@ -125,7 +132,7 @@ def storage(mode):
             exported=json.loads(contents)
             assert exported["prologueDraft"]["step"]==1 and exported["prologueDraft"]["choice"]==1
             page.reload(wait_until="domcontentloaded")
-            game.wait_for_function("()=>!document.documentElement.hasAttribute('data-boot')",timeout=110000)
+            game=mount(page)
             game.locator("#import-file").set_input_files({"name":"week-backup.json","mimeType":"application/json","buffer":contents})
             game.get_by_role("button",name="Продолжить",exact=True).first.wait_for(state="visible")
             game.locator("#start-button").tap()
@@ -136,6 +143,42 @@ def storage(mode):
         return {"step":2,"answered":True,"roundTrip":mode!="normal"}
 
 
+def corrupted():
+    original = '{"version":2,"fixture":"invalid incomplete save"}'
+    with context() as profile:
+        profile.add_init_script("""(()=>{const key=KEY;if(!localStorage.getItem(key))localStorage.setItem(key,ORIGINAL)})()"""
+                                .replace('KEY',json.dumps(key)).replace('ORIGINAL',json.dumps(original)))
+        page,game,errors,_=enter(profile)
+        assert game.locator('#recovery-download').is_visible()
+        page.screenshot(path=output/'save-recovery.png')
+        with page.expect_download(timeout=12000) as event:
+            game.locator('#recovery-download').tap()
+        assert event.value.path().read_text()==original
+        game.locator('#recovery-continue').tap()
+        game.locator('#start-button').tap()
+        game.locator('[data-prologue-choice="0"]').tap()
+        game.locator('#intro-check').tap()
+        stored=game.evaluate('(key)=>[localStorage.getItem(key),localStorage.getItem(key+"-unreadable")]',key)
+        assert stored==[original,original],stored
+        assert not errors,errors
+        return {'originalPreserved':True,'downloadMatches':True}
+
+
+def wait_for_publication():
+    until=monotonic()+355
+    while monotonic()<until:
+        try:
+            with urlopen(game_site,timeout=14) as response:
+                if b'journey-layout.css?v=' in (page:=response.read()) and b'.15"' in page:
+                    return
+        except OSError:
+            pass
+        sleep(9)
+    raise RuntimeError('Production did not reach the expected build')
+
+
+if phase=='final':
+    wait_for_publication()
 with sync_playwright() as pw:
     browser = (pw.chromium if engine=="chromium" else pw.webkit).launch()
     if engine=="chromium":
@@ -143,5 +186,9 @@ with sync_playwright() as pw:
     if phase=="final":
         for allowed in (["normal","denied","quota"] if target=="main" else ["denied"]):
             run("storage-"+allowed,lambda mode=allowed:storage(mode))
+        if target=='main':
+            run('storage-corrupted',corrupted)
+            if engine=='chromium':
+                run('cold-3.6mbps-repeat',cold)
     browser.close()
 raise SystemExit(0 if all(row["ok"] for row in results["cases"]) else 1)

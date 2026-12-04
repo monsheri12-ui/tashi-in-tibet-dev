@@ -14,6 +14,8 @@ jobs:
         include:
           - {engine: chromium, edition: main}
           - {engine: chromium, edition: developer}
+          - {engine: webkit, edition: main}
+          - {engine: webkit, edition: developer}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +24,7 @@ jobs:
         env:
           READY_ENGINE: ${{ matrix.engine }}
           READY_EDITION: ${{ matrix.edition }}
-          READY_PHASE: baseline
+          READY_PHASE: final
         run: |
           docker run --rm --ipc=host -e READY_PHASE -e READY_ENGINE -e READY_EDITION \
             -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
@@ -31,5 +33,22 @@ jobs:
         if: always()
         with:
           name: ready-${{ matrix.engine }}-${{ matrix.edition }}
+          path: ready-results
+          retention-days: 7
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Play the week in a fresh browser profile
+        run: |
+          docker run --rm --ipc=host -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/release-ready/week_probe.py'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ready-story
           path: ready-results
           retention-days: 7
