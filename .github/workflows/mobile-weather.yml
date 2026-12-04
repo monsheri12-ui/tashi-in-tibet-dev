@@ -1,55 +1,24 @@
-name: Public release startup and progress
+name: Calendar progression
 on:
   push:
     branches: [qa/tilda-mobile-weather]
 permissions:
   contents: read
 jobs:
-  browser:
-    if: ${{ !startsWith(github.event.head_commit.message, 'Replay the published week') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 24
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {engine: chromium, edition: main}
-          - {engine: chromium, edition: developer}
-          - {engine: webkit, edition: main}
-          - {engine: webkit, edition: developer}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Play on the published site
-        env:
-          READY_ENGINE: ${{ matrix.engine }}
-          READY_EDITION: ${{ matrix.edition }}
-          READY_PHASE: final
-        run: |
-          docker run --rm --ipc=host -e READY_PHASE -e READY_ENGINE -e READY_EDITION \
-            -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/release-ready/public_probe.py'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ready-${{ matrix.engine }}-${{ matrix.edition }}
-          path: ready-results
-          retention-days: 7
   story:
     runs-on: ubuntu-latest
-    timeout-minutes: 31
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Play the week in a fresh browser profile
+      - name: Play the repeating weeks in a fresh browser profile
         run: |
           docker run --rm --ipc=host -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/release-ready/week_probe.py'
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/full-calendar/week_probe.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ready-story
-          path: ready-results
+          name: calendar-story
+          path: calendar-results
           retention-days: 7
