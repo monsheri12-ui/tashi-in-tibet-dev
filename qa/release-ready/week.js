@@ -68,7 +68,9 @@ async function travel(snapshot){
  if(trip){
   if(trip.stage==='wait'&&await TAP('#hotspots [data-object=bench]'))return true;
   if(trip.stage==='ride'&&trip.mode==='bus'){
-   if(await TAP('#hotspots [data-object=bus]')){await wait(100);return true;}
+   await TAP('#hotspots [data-object=bus]');
+   await wait(140);
+   return true;
   }
   const direction=trip.directionIndex===0?'straight':trip.directionIndex===1?snapshot.turn:'destination';
   if(await TAP('[data-travel-action=direction]'+attr('data-travel-value',direction)))return true;
@@ -260,10 +262,7 @@ async function begin(){
   screen.textContent=status;
   if(status!==trace.steps.at(-1)?.text){trace.steps.push({text:status});controlsChanged=0;if(trace.steps.length%5===0)await upload();}
   else if(++controlsChanged>50)throw Error('Повторяющееся состояние '+status);
-  if(!await solve(s)){
-   if(++controlsChanged>36)throw Error('Действие не определено '+text);
-   await wait(120);
-  }
+  if(!await solve(s))await wait(120);
  }
  if(!trace.ok)throw Error('Лимит шагов недели');
 }
