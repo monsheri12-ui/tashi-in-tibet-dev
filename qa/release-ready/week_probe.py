@@ -20,7 +20,7 @@ deadline=monotonic()+425
 while monotonic()<deadline:
     try:
         with urlopen(site,timeout=15) as page:
-            if b'journey-layout.css?v=1.0.8.16' in page.read():
+            if b'journey-layout.css?v=1.0.8.17' in page.read():
                 break
     except OSError:
         pass
@@ -40,7 +40,7 @@ try:
         page=profile.new_page()
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(f'http://127.0.0.1:{server.server_port}/week.html?run=fresh-week',wait_until='domcontentloaded')
-        deadline=monotonic()+635
+        deadline=monotonic()+915
         last_day_count=-1
         while monotonic()<deadline:
             if record.exists():

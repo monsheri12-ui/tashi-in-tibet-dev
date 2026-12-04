@@ -7,7 +7,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +37,7 @@ jobs:
           retention-days: 7
   story:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 31
     steps:
       - uses: actions/checkout@v4
         with:

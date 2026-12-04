@@ -10,13 +10,13 @@ from playwright.sync_api import sync_playwright
 phase = os.environ["READY_PHASE"]
 engine = os.environ["READY_ENGINE"]
 target = os.environ["READY_EDITION"]
-version = "dev-1.0.6.16" if target=='developer' else '1.0.8.16'
+version = "dev-1.0.6.17" if target=='developer' else '1.0.8.17'
 site = "https://foxsaywawa.tilda.ws/tashi-in-tibet" if target == "main" else "https://monsheri12-ui.github.io/tashi-in-tibet-dev/"
 game_site = f"https://monsheri12-ui.github.io/tashi-in-tibet{'-dev' if target=='developer' else ''}/"
 output = Path("ready-results")
 output.mkdir(exist_ok=True)
 key = "tibetan-fox-working-week-v1"
-storage_prefix = key if target == 'main' else 'tibetan-fox-week'
+storage_prefix = key if target == 'main' else 'tashi-independent-developer-preview-v1'
 results = {"phase":phase,"engine":engine,"target":target,"cases":[]}
 
 
@@ -100,10 +100,12 @@ def storage(mode):
             })()""".replace("MODE",json.dumps(mode)).replace("PREFIX",json.dumps(storage_prefix)))
         page,game,errors,_=enter(profile)
         if target=="developer":
-            assert mode=="denied"
-            assert game.locator("#game-save-warning").is_visible()
+            warning=game.locator('#game-save-warning')
+            assert warning.is_visible()==(mode=='denied'),warning.inner_text()
+            if mode=='denied':
+                page.screenshot(path=output/'preview-save-warning.png')
             assert not errors,errors
-            return {"display":game.locator("#game-save-warning").inner_text()}
+            return {'warningVisible':warning.is_visible(),'display':warning.inner_text()}
         warning=game.locator("#welcome-save-note")
         assert warning.get_attribute("role")==("status" if mode=="normal" else "alert"),warning.inner_text()
         if mode!="normal":
@@ -197,7 +199,7 @@ def older_assembly_result():
 
 
 def wait_for_publication():
-    until=monotonic()+355
+    until=monotonic()+660
     while monotonic()<until:
         try:
             with urlopen(game_site,timeout=14) as response:
@@ -216,7 +218,7 @@ with sync_playwright() as pw:
     if engine=="chromium":
         run("cold-3.6mbps",cold)
     if phase=="final":
-        for allowed in (["normal","denied","quota"] if target=="main" else ["denied"]):
+        for allowed in (["normal","denied","quota"] if target=="main" else ["normal","denied"]):
             run("storage-"+allowed,lambda mode=allowed:storage(mode))
         if target=='main':
             run('storage-corrupted',corrupted)

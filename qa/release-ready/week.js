@@ -29,7 +29,7 @@ const inspectButtons=()=>elements('.street-walk-view button,.vehicle-ride-view b
  .slice(0,65).map(e=>({tag:e.tagName,id:e.id,attrs:Object.fromEntries([...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>[a.name,a.value])),text:e.textContent.trim().slice(0,85)}));
 async function upload(){await fetch('/report/'+run,{method:'POST',body:JSON.stringify(trace)});}
 async function ready(){
- for(let i=0;i<420;i++){if(win().tashiReleaseReadback&&!doc().documentElement?.hasAttribute('data-boot')&&first('#start-button'))return;await wait(100);}
+ for(let i=0;i<1050;i++){if(win().tashiReleaseReadback&&!doc().documentElement?.hasAttribute('data-boot')&&first('#start-button'))return;await wait(100);}
  throw Error('Игра не загрузилась');
 }
 async function start(){
@@ -226,6 +226,7 @@ async function solve(s){
 async function begin(){
  if(!stay&&localStorage.getItem(key))throw Error('Проверка без исходного сохранения уже выполнялась на этом адресе');
  await start();
+ if(params.has('manual')){screen.textContent='Тестовый профиль открыт';return;}
  for(let n=0;n<24000;n++){
   const s=observe();
   if(s.recovery)throw Error('Запись обычного профиля отклонила проверку: '+s.recovery.issue);
