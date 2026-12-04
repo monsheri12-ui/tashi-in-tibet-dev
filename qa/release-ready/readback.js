@@ -19,7 +19,7 @@ window.tashiReleaseReadback=()=>{
   expected:t.parts,app:t.app,action:t.action,compose:t.compose,mailCorrect:t.mailCorrect,
   compare:t.comparisonCards?.map(x=>x.id),comparisonSeen,
   route:t.routeCorrect,steps:t.routeSteps,clock:t.answerBo,plan:t.answers,
-  meaning:t._dailyExercise==='meaning'?GameComprehension.examples.get(t._dailyBank)?.meaningChecks.map(q=>({id:q.id,correct:q.correct})):null,
+  meaning:t._dailyExercise==='meaning'?GameComprehension.examples.get(t._dailyBank)?.meaningChecks.map(q=>({id:q.id,correct:q.correctOptionIds[0]})):null,
   choice:option,chosenTiles:selected.slice(),wardrobe:state.wardrobeProgress[t.id],passes:state.attempts[t.id],
   cooking:t.cookAction,roomDestination:t.roomDestination,visual:t.visual,bedtime:t.houseChange?.sleeping===true,catAction:t.catAction,
  };

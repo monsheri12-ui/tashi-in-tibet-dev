@@ -15,6 +15,7 @@ game_site = f"https://monsheri12-ui.github.io/tashi-in-tibet{'-dev' if target=='
 output = Path("ready-results")
 output.mkdir(exist_ok=True)
 key = "tibetan-fox-working-week-v1"
+storage_prefix = key if target == 'main' else 'tibetan-fox-week'
 results = {"phase":phase,"engine":engine,"target":target,"cases":[]}
 
 
@@ -91,11 +92,11 @@ def storage(mode):
         if mode in ("denied","quota"):
             profile.add_init_script("""(()=>{
               const old={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
-              function progress(key){return String(key).startsWith('tibetan-fox-working-week-v1')}
+              function progress(key){return String(key).startsWith(PREFIX)}
               const mode=MODE;
               if(mode==='denied')Storage.prototype.getItem=function(key){if(progress(key))throw new DOMException('Test origin denied','SecurityError');return old.get.call(this,key)};
               Storage.prototype.setItem=function(key,value){if(progress(key))throw new DOMException('Test origin denied',mode==='quota'?'QuotaExceededError':'SecurityError');return old.set.call(this,key,value)};
-            })()""".replace("MODE",json.dumps(mode)))
+            })()""".replace("MODE",json.dumps(mode)).replace("PREFIX",json.dumps(storage_prefix)))
         page,game,errors,_=enter(profile)
         if target=="developer":
             assert mode=="denied"
