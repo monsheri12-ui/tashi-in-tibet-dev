@@ -5,6 +5,17 @@ window.tashiReleaseReadback=()=>{
  const ride=vehicleRideActive();
  const office=OfficeWork.view(state,DATA);
  const pendingOfficeTask=allTasks.get(office?.pendingTaskId);
+ let recovery=null;
+ if(saveBlocked&&typeof recoveryRaw==='string'){
+  const raw=JSON.parse(recoveryRaw);
+  try{validate(raw);recovery={issue:'No validation error on a second read'};}
+  catch(error){
+   recovery={issue:error.message,stack:error.stack?.split('\n').slice(0,4),day:raw.day,cursors:raw.cursors};
+   if(error.message.includes('результаты викторины'))recovery.invalidResults=Object.entries(raw.phraseResults||{}).filter(([key,v])=>{
+    const split=key.lastIndexOf('|');return !phraseMap.has(key.slice(0,split))||!['ru-bo','bo-ru'].includes(key.slice(split+1))||v.correct>v.tries;
+   }).map(([key,v])=>({key,tries:v.tries,correct:v.correct,lastOk:v.lastOk,knownTask:allTasks.has(key.slice(0,key.lastIndexOf('|')))}));
+  }
+ }
  function turnFor(position,path){
   const at=path.findIndex(([x,y])=>x===position.x&&y===position.y),next=path[at+1];
   if(!next)return null;
@@ -25,7 +36,7 @@ window.tashiReleaseReadback=()=>{
  };
  return {
   intro:state.introSeen,prologue:state.prologueDraft&&{step:state.prologueDraft.step,chosen:state.prologueDraft.choice,correct:state.prologueDraft.correct,revealed:state.prologueDraft.revealed},
-  task,passed,feedback:!!feedback,day:d,cursor:state.cursors[d],week:state.lifestyle.week,done:state.done.length,skipped:state.skipped.length,
+  task,passed,feedback:!!feedback,day:d,cursor:state.cursors[d],week:state.lifestyle.week,done:state.done.length,skipped:state.skipped.length,recovery,
   dayRequired:DATA.days[d].tasks.filter(t=>GameDaytime.required(t,DATA,d)).map(t=>({id:t.id,done:dayDone(t.id),skipped:daySkipped(t.id)})),
   panel:p&&{kind:p.kind,scene:p.scene,stage:p.stage,at:p.at,config:p},pcOpen,pcApp,pcAction,mailTemplate,
   place:state.travel.place,trip:state.travel.trip,physical:GameWorld.frame().scene,minute:GameDaytime.minute(state,DATA),

@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 phase = os.environ["READY_PHASE"]
 engine = os.environ["READY_ENGINE"]
 target = os.environ["READY_EDITION"]
+version = "dev-1.0.6.16" if target=='developer' else '1.0.8.16'
 site = "https://foxsaywawa.tilda.ws/tashi-in-tibet" if target == "main" else "https://monsheri12-ui.github.io/tashi-in-tibet-dev/"
 game_site = f"https://monsheri12-ui.github.io/tashi-in-tibet{'-dev' if target=='developer' else ''}/"
 output = Path("ready-results")
@@ -47,7 +48,7 @@ def enter(context, net=False):
     frame = mount(page)
     ms = round((perf_counter()-started)*1000)
     href=frame.locator('link[href*="journey-layout"]').get_attribute("href")
-    assert href.endswith(".14" if phase=="baseline" else ".15"),href
+    assert href.endswith(".14" if phase=="baseline" else version),href
     return page, frame, page_errors, ms
 
 
@@ -165,12 +166,42 @@ def corrupted():
         return {'originalPreserved':True,'downloadMatches':True}
 
 
+def older_assembly_result():
+    with context() as profile:
+        page,game,errors,_=enter(profile)
+        game.locator('#start-button').tap()
+        game.locator('[data-prologue-choice="0"]').tap()
+        game.locator('#intro-check').tap()
+        game.evaluate('''(key)=>{
+          const save=JSON.parse(localStorage.getItem(key));
+          save.phraseResults={
+            'explore-d1-04|null':{tries:2,correct:1,lastOk:true},
+            'explore-d1-04|ru-bo':{tries:1,correct:0,lastOk:false}
+          };
+          localStorage.setItem(key,JSON.stringify(save));
+        }''',key)
+        page.reload(wait_until='domcontentloaded')
+        game=mount(page)
+        assert game.locator('#welcome-save-note').get_attribute('role')=='status'
+        game.locator('#start-button').tap()
+        game.locator('#intro-next').wait_for(state='visible')
+        assert game.locator('#intro-next').is_enabled()
+        corrected=game.evaluate('''(key)=>({
+           before:JSON.parse(localStorage.getItem(key+'-before-repair')).phraseResults,
+           after:JSON.parse(localStorage.getItem(key)).phraseResults
+        })''',key)
+        assert corrected['before']['explore-d1-04|null']['tries']==2
+        assert corrected['after']=={'explore-d1-04|ru-bo':{'tries':3,'correct':1,'lastOk':False}},corrected
+        assert not errors,errors
+        return {'originalBackedUp':True,'retainedAttempts':3,'retainedCorrect':1,'answeredPrologueRestored':True}
+
+
 def wait_for_publication():
     until=monotonic()+355
     while monotonic()<until:
         try:
             with urlopen(game_site,timeout=14) as response:
-                if b'journey-layout.css?v=' in (page:=response.read()) and b'.15"' in page:
+                if ('journey-layout.css?v='+version+'"').encode() in response.read():
                     return
         except OSError:
             pass
@@ -189,6 +220,7 @@ with sync_playwright() as pw:
             run("storage-"+allowed,lambda mode=allowed:storage(mode))
         if target=='main':
             run('storage-corrupted',corrupted)
+            run('storage-older-assembly',older_assembly_result)
             if engine=='chromium':
                 run('cold-3.6mbps-repeat',cold)
     browser.close()

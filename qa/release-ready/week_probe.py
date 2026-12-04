@@ -20,7 +20,7 @@ deadline=monotonic()+425
 while monotonic()<deadline:
     try:
         with urlopen(site,timeout=15) as page:
-            if b'journey-layout.css?v=1.0.8.15' in page.read():
+            if b'journey-layout.css?v=1.0.8.16' in page.read():
                 break
     except OSError:
         pass

@@ -228,6 +228,7 @@ async function begin(){
  await start();
  for(let n=0;n<24000;n++){
   const s=observe();
+  if(s.recovery)throw Error('Запись обычного профиля отклонила проверку: '+s.recovery.issue);
   if(!s.intro){
    const draft=s.prologue;
    if(!draft)throw Error('Пролог не открылся');
