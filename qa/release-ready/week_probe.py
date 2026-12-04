@@ -37,6 +37,14 @@ try:
     with sync_playwright() as p:
         browser=p.chromium.launch()
         profile=browser.new_context(viewport={'width':1280,'height':850},locale='ru-RU',reduced_motion='reduce')
+        # Run the same game code and controls with a faster animation clock.
+        # The simulation's game minute still advances only through game actions.
+        profile.add_init_script('''(()=>{
+          if(!location.pathname.startsWith('/tested/'))return;
+          const speed=8,realNow=performance.now.bind(performance),realFrame=requestAnimationFrame;
+          Object.defineProperty(performance,'now',{value:()=>realNow()*speed});
+          window.requestAnimationFrame=callback=>realFrame(time=>callback(time*speed));
+        })()''')
         page=profile.new_page()
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(f'http://127.0.0.1:{server.server_port}/week.html?run=fresh-week',wait_until='domcontentloaded')
@@ -58,6 +66,7 @@ finally:
     if record.exists():
         copyfile(record,output/'fresh-week.json')
     (output/'story-errors.json').write_text(json.dumps(errors,ensure_ascii=False))
+    (output/'story-environment.json').write_text(json.dumps({'browser':'Chromium','viewport':[1280,850],'animationClockSpeed':8,'freshProfile':True}))
     server.shutdown()
 
 assert trace.get('ok') and trace['final']['week']==1,trace.get('error') or trace.get('steps',[])[-1:]
