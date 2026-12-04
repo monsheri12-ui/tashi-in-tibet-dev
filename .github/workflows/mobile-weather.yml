@@ -1,4 +1,4 @@
-name: Dialogue layout on Tilda and developer Pages
+name: Public release startup and progress
 on:
   push:
     branches: [qa/tilda-mobile-weather]
@@ -11,24 +11,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chrome, webkit]
-        edition: [main, developer]
+        include:
+          - {engine: chromium, edition: main}
+          - {engine: chromium, edition: developer}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify rendered dialogues
+      - name: Play on the published site
         env:
-          DIALOGUE_ENGINE: ${{ matrix.engine }}
-          DIALOGUE_EDITION: ${{ matrix.edition }}
-          DIALOGUE_PREVIEW: "0"
+          READY_ENGINE: ${{ matrix.engine }}
+          READY_EDITION: ${{ matrix.edition }}
+          READY_PHASE: baseline
         run: |
-          docker run --rm --ipc=host -e DIALOGUE_ENGINE -e DIALOGUE_EDITION -e DIALOGUE_PREVIEW \
+          docker run --rm --ipc=host -e READY_PHASE -e READY_ENGINE -e READY_EDITION \
             -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/narrow-dialogues/browser_check.py'
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/release-ready/public_probe.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dialogue-${{ matrix.engine }}-${{ matrix.edition }}
-          path: dialogue-results
+          name: ready-${{ matrix.engine }}-${{ matrix.edition }}
+          path: ready-results
           retention-days: 7
