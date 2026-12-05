@@ -1,5 +1,7 @@
 """Exercise the production story from an isolated profile on a local test origin."""
 import json
+import base64
+import gzip
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -44,16 +46,29 @@ for edition,url in [('main',site),('developer',developer),('tilda',tilda)]:
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 Thread(target=server.serve_forever,daemon=True).start()
 record=here/'fresh-week.json'
+checkpoint=here/'checkpoint-profile.txt'
+resuming=checkpoint.is_file()
+if resuming:
+    copyfile(here/'checkpoint-trace.json',record)
 trace={}
 errors=[]
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch()
         profile=browser.new_context(viewport={'width':1280,'height':850},locale='ru-RU',reduced_motion='reduce')
+        if resuming:
+            raw=gzip.decompress(base64.b64decode(checkpoint.read_bytes())).decode()
+            profile.add_init_script(
+                "if (location.pathname.startsWith('/tested/game/')) {"
+                "const key = 'tibetan-fox-working-week-v1';"
+                f"if (!localStorage.getItem(key)) localStorage.setItem(key,{json.dumps(raw)});"
+                "}"
+            )
         page=profile.new_page()
         page.on('pageerror',lambda error:errors.append(str(error)))
-        page.goto(f'http://127.0.0.1:{server.server_port}/week.html?run=fresh-week&weeks={weeks}',wait_until='domcontentloaded')
-        deadline=monotonic()+5040
+        page.goto(f'http://127.0.0.1:{server.server_port}/week.html?run=fresh-week&weeks={weeks}&resume={int(resuming)}',
+            wait_until='domcontentloaded')
+        deadline=monotonic()+(3000 if resuming else 5040)
         last_day_count=-1
         while monotonic()<deadline:
             if record.exists():
@@ -75,7 +90,8 @@ finally:
     if record.exists():
         copyfile(record,output/'fresh-week.json')
     (output/'story-errors.json').write_text(json.dumps(errors,ensure_ascii=False))
-    (output/'story-environment.json').write_text(json.dumps({'browser':'Chromium','viewport':[1280,850],'animationClockSpeed':32,'freshProfile':True}))
+    (output/'story-environment.json').write_text(json.dumps({'browser':'Chromium','viewport':[1280,850],
+        'animationClockSpeed':32,'freshProfile':not resuming,'resumedFromPreviousRun':resuming}))
     server.shutdown()
 
 assert trace.get('ok') and trace['final']['week']==weeks+1,trace.get('error') or trace.get('steps',[])[-1:]
