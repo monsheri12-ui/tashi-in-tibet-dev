@@ -47,8 +47,22 @@ try:
                 root.locator("#start-button").click(timeout=25000)
                 root.locator("#game-app").wait_for(state="visible",timeout=20000)
             root.locator("#canvas").wait_for(state="visible",timeout=20000)
+            game=page.main_frame if developer else next(frame for frame in page.frames if frame.url.startswith(address))
+            game.wait_for_function("""() => {
+              const scene=document.querySelector('#canvas');
+              if(!scene?.width||!scene.height)return false;
+              const thumb=document.createElement('canvas');
+              thumb.width=26;thumb.height=18;
+              const g=thumb.getContext('2d',{willReadFrequently:true});
+              g.drawImage(scene,0,0,26,18);
+              const pixels=g.getImageData(0,0,26,18).data,colours=new Set();
+              for(let i=0;i<pixels.length;i+=4){
+                if(pixels[i+3]>200)colours.add((pixels[i]>>3)*1024+(pixels[i+1]>>3)*32+(pixels[i+2]>>3));
+              }
+              return colours.size>85;
+            }""",timeout=45000)
             page.screenshot(path=reports/"published-mobile.png")
-            public={"ok":True,"landing":landing,"game":address,"version":version,"errors":errors}
+            public={"ok":True,"landing":landing,"game":address,"version":version,"errors":errors,"scenePainted":True}
         except Exception as error:
             public={"ok":False,"landing":landing,"game":address,"version":version,"error":str(error),"errors":errors}
         public_context.close()
