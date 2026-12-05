@@ -1,24 +1,32 @@
-name: Calendar progression
+name: Seasonal illustrations and interaction
 on:
   push:
     branches: [qa/tilda-mobile-weather]
 permissions:
   contents: read
 jobs:
-  story:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 98
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [season, interaction]
+        edition: [main, dev]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Play the repeating weeks in a fresh browser profile
+      - name: Render scenes in Chromium
+        env:
+          VISUAL_SUITE: ${{ matrix.suite }}
+          VISUAL_EDITION: ${{ matrix.edition }}
         run: |
-          docker run --rm --ipc=host -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/full-calendar/week_probe.py'
+          docker run --rm --ipc=host -e VISUAL_SUITE -e VISUAL_EDITION -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/calendar-visual/probe.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: calendar-story
-          path: calendar-results
+          name: visual-${{ matrix.suite }}-${{ matrix.edition }}
+          path: qa/calendar-visual/frames
           retention-days: 7
