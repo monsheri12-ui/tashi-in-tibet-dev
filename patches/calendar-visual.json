@@ -1,0 +1,15 @@
+{
+  "previous_commit": "d065d80c1c806837688700cefc7cfef918ef4221",
+  "previous_version": "dev-1.0.6.17",
+  "version": "dev-1.0.6.18",
+  "changes": {
+    "index.html": "3072cf11dead2efcebb68d77b5c43788abf324a0b177abd6b5872015becf2280",
+    "assets/journey-layout.css": "5e02610d4982ff28dfc622a89ae9926d413dcb0c1913174f8b01165925457935",
+    "assets/manifest.json": "7dd237eff77fff9166ed0ba51b22361165b6a907e8a75d3ef6233aeac94871d7",
+    "assets/js/game-00.js": "3f9deb4e9e48edbdbe3f9f378dfc145131f101a38a99f56c8f3c7239c107df96",
+    "assets/js/game-08.js": "5c039e8982737350a18c09652d4a04668ce610ff9b7c46afe09415373ba65b53",
+    "assets/js/game-09.js": "e42b57e4968ed0e76ad74bdb2e27f48eaae68750c831df4390cd0036b37e4ade",
+    "assets/js/game-19.js": "280d3d74afbea46ce9915a3c27a0badb91e74dc1d14b81c5452f77fd996f70d9",
+    "assets/js/game-29.js": "1473f2f88d43197fa05d23dca7427c39ac3d1a217a417f735f084a3a97ccc6f7"
+  }
+}
