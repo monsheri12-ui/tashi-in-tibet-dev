@@ -106,7 +106,7 @@ window.seasonAudit = (() => {
     const selected={};
     for (let day=0; day<365&&Object.keys(selected).length<10; day++) {
       const date=new Date(Date.parse(DATA.calendarStart)+day*86400000).toISOString().slice(0,10);
-      for (const minute of [420,540,840,1110,1350]) {
+      for (const minute of [420,540,840,900,960,1020,1110,1350]) {
         const conditions=GameWeather.forDate(date,minute);
         selected[conditions.condition]??={date,minute};
       }
