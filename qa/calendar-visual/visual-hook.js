@@ -127,6 +127,15 @@ window.seasonAudit = (() => {
     openUsha,
     ushaAnswer:()=>worldPanel?.task?.options.find(option=>option.correct)?.id,
     petState:()=>({serial:state.usha.serial,activity:state.usha.activity}),
+    expectDrinking(){
+      state.usha.water=1;
+      state.usha.food=1;
+      state.usha.needs.hydrated=.15;
+      state.usha.needs.sated=1;
+      state.usha.event=null;
+      state.usha.ai.until=0;
+      state.usha.ai.nextAt=Date.now();
+    },
     cinemaTickets:()=>state.culture.cinemaTickets.length,
   };
 })();

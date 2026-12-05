@@ -1,32 +1,30 @@
-name: Seasonal illustrations and interaction
+name: Open the published game
 on:
   push:
     branches: [qa/tilda-mobile-weather]
 permissions:
   contents: read
 jobs:
-  review:
+  launch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        suite: [season, interaction]
         edition: [main, dev]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Render scenes in Chromium
+      - name: Open the published release in Chromium
         env:
-          VISUAL_SUITE: ${{ matrix.suite }}
           VISUAL_EDITION: ${{ matrix.edition }}
         run: |
-          docker run --rm --ipc=host -e VISUAL_SUITE -e VISUAL_EDITION -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
-            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/calendar-visual/probe.py'
+          docker run --rm --ipc=host -e VISUAL_EDITION -v "$PWD:/workspace" -w /workspace mcr.microsoft.com/playwright/python:v1.65.3-noble \
+            sh -ec 'python -m pip -q install playwright==1.65.3 && python -u qa/calendar-visual/published_probe.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-${{ matrix.suite }}-${{ matrix.edition }}
+          name: published-${{ matrix.edition }}
           path: qa/calendar-visual/frames
           retention-days: 7

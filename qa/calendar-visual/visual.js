@@ -206,6 +206,30 @@ async function motions(qa) {
   return {frames,pathStart,pathEnd,petStationary,cinemaTickets,cinemaFrames:new Set(cinema).size,dogAction};
 }
 
+async function animals(qa) {
+  const room=qa.locations.find(place=>place.id==='home');
+  qa.set(room,'2026-10-05',510);
+  await until(()=>qa.ready());
+  qa.expectDrinking();
+  await until(()=>qa.petState().activity==='drink',10000);
+  const dog=[];
+  for (const delay of [250,900,850,850,650]) {
+    await pause(delay);
+    const pet=qa.petState(),shot=capture();
+    await save('drink-'+dog.length,{pet,...shot});
+    dog.push(pet.activity);
+  }
+  const cat=[];
+  for (const previewCatFrame of [0,500,960,1100,1818,1857,1900]) {
+    qa.set(room,'2026-10-05',510,{previewCatFrame});
+    await pause(240);
+    const picture=capture();
+    await save('cat-'+previewCatFrame,{previewCatFrame,...picture});
+    cat.push(previewCatFrame);
+  }
+  return {dog,cat};
+}
+
 async function runSuite() {
   const messages=[];
   let data,error;
@@ -219,7 +243,7 @@ async function runSuite() {
     const qa=view().seasonAudit;
     await qa.assets();
     qa.prepare(params.get('mode')||'supported');
-    data=await ({seasons:scenery,weather,transport,motions}[suite])(qa);
+    data=await ({seasons:scenery,weather,transport,motions,animals}[suite])(qa);
   } catch(failure) {
     error=failure.stack||String(failure);
   }
