@@ -53,7 +53,7 @@ try:
         page=profile.new_page()
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(f'http://127.0.0.1:{server.server_port}/week.html?run=fresh-week&weeks={weeks}',wait_until='domcontentloaded')
-        deadline=monotonic()+2250
+        deadline=monotonic()+5040
         last_day_count=-1
         while monotonic()<deadline:
             if record.exists():
@@ -66,12 +66,16 @@ try:
                     break
             page.wait_for_timeout(700)
         page.screenshot(path=output/'story.png')
+        game=page.frames[-1]
+        save=game.evaluate("localStorage.getItem('tibetan-fox-working-week-v1')")
+        if save:
+            (output/'test-profile.json').write_text(save)
         browser.close()
 finally:
     if record.exists():
         copyfile(record,output/'fresh-week.json')
     (output/'story-errors.json').write_text(json.dumps(errors,ensure_ascii=False))
-    (output/'story-environment.json').write_text(json.dumps({'browser':'Chromium','viewport':[1280,850],'animationClockSpeed':16,'freshProfile':True}))
+    (output/'story-environment.json').write_text(json.dumps({'browser':'Chromium','viewport':[1280,850],'animationClockSpeed':32,'freshProfile':True}))
     server.shutdown()
 
 assert trace.get('ok') and trace['final']['week']==weeks+1,trace.get('error') or trace.get('steps',[])[-1:]

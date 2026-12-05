@@ -37,7 +37,7 @@ window.tashiReleaseReadback=()=>{
  return {
   intro:state.introSeen,prologue:state.prologueDraft&&{step:state.prologueDraft.step,chosen:state.prologueDraft.choice,correct:state.prologueDraft.correct,revealed:state.prologueDraft.revealed},
   task,passed,feedback:!!feedback,day:d,cursor:state.cursors[d],week:state.lifestyle.week,done:state.done.length,skipped:state.skipped.length,recovery,
-  date:Lifestyle.date(state,DATA),season:Lifestyle.context(state,DATA).season,historyLength:state.lifestyle.history.length,
+  date:Lifestyle.date(state,DATA),season:Lifestyle.context(state,DATA).season,historyLength:state.lifestyle.history.length,wallet:state.travel.wallet,
   salaryIds:state.story.ledger.filter(row=>row.id.startsWith('salary:')).map(row=>row.id),
   dayRequired:DATA.days[d].tasks.filter(t=>GameDaytime.required(t,DATA,d)).map(t=>({id:t.id,done:dayDone(t.id),skipped:daySkipped(t.id)})),
   panel:p&&{kind:p.kind,scene:p.scene,stage:p.stage,at:p.at,config:p},pcOpen,pcApp,pcAction,mailTemplate,

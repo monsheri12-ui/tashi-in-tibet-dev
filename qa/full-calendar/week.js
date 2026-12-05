@@ -29,7 +29,16 @@ const TAP=async selector=>{
 };
 const inspectButtons=()=>elements('.street-walk-view button,.vehicle-ride-view button,#challenge button,#challenge input,#challenge select,#dialogue-actions button,#modal[open] button')
  .slice(0,65).map(e=>({tag:e.tagName,id:e.id,attrs:Object.fromEntries([...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>[a.name,a.value])),text:e.textContent.trim().slice(0,85)}));
-async function upload(){await fetch('/report/'+run,{method:'POST',body:JSON.stringify(trace)});}
+async function upload(){
+ const data=JSON.stringify(trace);
+ try{
+  const response=await fetch('/report/'+run,{method:'POST',body:data});
+  if(!response.ok)throw Error('HTTP '+response.status);
+ }catch(error){
+  trace.reportErrors=(trace.reportErrors||0)+1;
+  try{await fetch('/report/'+run,{method:'POST',body:JSON.stringify(trace)});}catch{}
+ }
+}
 async function ready(){
  for(let i=0;i<1050;i++){if(win().tashiReleaseReadback&&!doc().documentElement?.hasAttribute('data-boot')&&first('#start-button'))return;await wait(100);}
  throw Error('Игра не загрузилась');
@@ -43,24 +52,25 @@ const ignore=new Set(['back','cancel','return-home','directory','map']);
 async function travel(snapshot){
  const walking=snapshot.walking,ride=snapshot.ride;
  if(walking){
-  if(walking.animating){await wait(70);return true;}
+  if(walking.animating){await wait(16);return true;}
   if(walking.complete&&await TAP('.street-walk-door'))return true;
   return TAP(attr('data-street-move',walking.complete?'right':['forward','right','right','left'][walking.turn]));
  }
  if(ride){
-  if(ride.animating||ride.motion&&!ride.atStop){await wait(90);return true;}
+  if(ride.animating||ride.motion&&!ride.atStop){await wait(18);return true;}
   if(ride.mode==='bus'){
    if(ride.atStop)return TAP(attr('data-vehicle',ride.stop===ride.destination?'exit':'continue'));
    if(ride.question?.phase==='sentence')return TAP('[data-vehicle=sentence]'+attr('data-spatial-value',ride.question.relation));
    if(ride.question?.phase==='point')return TAP(attr('data-spatial-target',ride.question.target));
-   await wait(90);return true;
+   await wait(18);return true;
   }
   if(ride.complete)return TAP('[data-vehicle=exit]');
   return TAP(attr('data-vehicle',['straight','right','back','left'][ride.turn]));
  }
  if(await TAP('#wait-until'))return true;
  const trip=snapshot.trip;
- const mode=trip?.destination==='office'?'bus':['bank','grocery','post','pharmacy','clothes','cafe'].includes(trip?.destination)?'taxi':'walk';
+ const mode=trip?.destination==='office'?(snapshot.wallet>=10?'bus':'walk'):
+  snapshot.wallet>260&&['bank','grocery','post','pharmacy','clothes','cafe'].includes(trip?.destination)?'taxi':'walk';
  if(await TAP('[data-travel-action=mode]'+attr('data-travel-value',mode)))return true;
  if(await TAP('[data-travel-action=mode][data-travel-value=walk]'))return true;
  for(const action of ['ride','exit','enter','arrive','continue','walk','board','wait','start','navigate','nav-continue','advance','to-stop','to-building','board-refresh']){
@@ -238,6 +248,14 @@ async function solve(s){
 }
 async function begin(){
  if(!stay&&localStorage.getItem(key))throw Error('Проверка без исходного сохранения уже выполнялась на этом адресе');
+ if(stay){
+  const saved=await fetch('/report/'+run).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(saved){
+   Object.assign(trace,saved);for(const row of trace.reloads)if(Number.isInteger(row.week))reloadedWeeks.add(row.week);
+   reloadedIntro=trace.reloads.some(r=>r.intro);
+   for(const field of ['error','current','controls','text','notice','ok','final'])delete trace[field];
+  }
+ }
  await start();
  if(params.has('manual')){screen.textContent='Тестовый профиль открыт';return;}
  for(let n=0;n<165000;n++){

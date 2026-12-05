@@ -39,6 +39,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         uri = urlsplit(self.path)
+        match = re.fullmatch(r"/report/([A-Za-z0-9_-]+)",uri.path)
+        if match:
+            record=here/(match[1]+'.json')
+            if record.is_file():
+                self.send_bytes(record.read_bytes(),'application/json')
+            else:
+                self.send_error(404)
+            return
         parts = unquote(uri.path).strip("/").split("/", 2)
         if uri.path in ("/week.html", "/week.js", "/probe.html"):
             selected = here / parts[0]
@@ -85,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
                 }
                 </script>"""
                 body=body.replace(b"<head>",b"<head>"+guard,1)
-        self.send_bytes(body,mimetypes.guess_type(str(selected))[0] or "application/octet-stream",cache=parts[0] in builds and selected.name!='index.html')
+        self.send_bytes(body,mimetypes.guess_type(str(selected))[0] or "application/octet-stream",cache=parts[0] in builds and selected.name not in ('index.html','game-29.js'))
 
     def do_POST(self):
         match = re.fullmatch(r"/report/([A-Za-z0-9_-]+)",self.path)
