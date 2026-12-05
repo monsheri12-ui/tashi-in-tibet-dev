@@ -62,6 +62,9 @@ def updates(folder):
    g.fillStyle=bank;g.fillRect(-radius,-radius,2*radius,2*radius);g.restore();
   }
  }""")
+    edit("assets/js/game-08.js",
+         "g.ellipse(x+i%2*3,height*.855+i*4,1.3,1,0,Math.PI*2)",
+         "g.ellipse(x+i%2*3,height*.855+i*4,1.3,1,0,0,Math.PI*2)")
 
     edit("assets/js/game-09.js", "isPerson,frame:worldFrame,daylight,",
          """isPerson,frame:worldFrame,daylight,

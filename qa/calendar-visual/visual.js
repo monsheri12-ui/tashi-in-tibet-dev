@@ -214,13 +214,14 @@ async function runSuite() {
     iframe.height=params.get('height')||800;
     iframe.src='/'+build+'/'+edition+'/index.html?visual=1';
     await until(()=>view().seasonAudit&&!doc().documentElement.hasAttribute('data-boot'),90000);
+    if(edition==='game-developer') await until(()=>doc().body.dataset.developerBuild==='separate',90000);
     view().addEventListener('error',event=>messages.push(event.message));
     const qa=view().seasonAudit;
     await qa.assets();
     qa.prepare(params.get('mode')||'supported');
     data=await ({seasons:scenery,weather,transport,motions}[suite])(qa);
   } catch(failure) {
-    error=String(failure);
+    error=failure.stack||String(failure);
   }
   const result={build,edition,suite,viewport:[+iframe.width,+iframe.height],data,error,messages};
   await save('done',result);

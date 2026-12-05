@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from threading import Thread
+from collections import Counter
 
 from playwright.async_api import async_playwright
 
@@ -58,6 +59,25 @@ async def suite(browser, name, width, height, version="tested", mode="supported"
     print(name,width,version, mode,"done",result.get("error"),flush=True)
     await profile.close()
     assert not result.get("error"),result
+    assert not result["messages"],(name,result["messages"][:5])
+    data=result["data"]
+    if name=="seasons":
+        assert not data["errors"] and data["total"]==4*data["locations"],data["errors"]
+    elif name=="weather":
+        assert len(data["samples"])==10 and data["expectedFog"] and data["fogMoves"],data
+        assert all(sample["label"] for sample in data["samples"]),data["samples"]
+        assert all(row["caption"] is None for row in data["out"] if row["id"].startswith("home-")),data["out"]
+    elif name=="motions":
+        assert data["pathStart"]!=data["pathEnd"] and data["petStationary"],data
+        assert data["cinemaTickets"]==1 and data["cinemaFrames"]>=3 and data["dogAction"],data
+    elif version=="tested":
+        for stage in data:
+            cards=stage["controls"]
+            assert Counter(card["mode"] for card in cards)==Counter(["walk","bus","taxi","bike"]),stage
+            assert all(card["fits"] and card["asset"][0]>0 for card in cards),stage
+            assert {card["mode"] for card in cards if card["disabled"]}==(
+                {"taxi","bus"} if stage["wallet"]==0 else {"taxi"} if stage["wallet"]==10 else set()),stage
+            assert stage["horizontalOverflow"]<=1,stage
     return result
 
 
@@ -85,6 +105,7 @@ async def run():
                 if isinstance(result,BaseException):
                     context_errors.append(str(result))
         await browser.close()
+        assert not context_errors,context_errors[:10]
 
 
 try:
