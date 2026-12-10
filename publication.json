@@ -1,73 +1,67 @@
 {
   "edition": "dev",
   "repository": "monsheri12-ui/tashi-in-tibet-dev",
-  "build": "dev-1.0.6.55-ux.11.4.1",
-  "baseCommit": "19230ad649e204bbbba50b7a70fd657734b65d4b",
-  "baseTree": "5d900518af98e500fa495d62df49873f2093905d",
-  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.4.1",
-  "approvedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.4.1-dev.zip",
-  "approvedZipSha256": "2c58798f0d3e5a5c7e5ebc6634fb1cd82f3e71f8e0dcf987bfd8e59f5fcac739",
-  "targetFiles": 616,
+  "build": "dev-1.0.6.55-ux.11.5",
+  "baseCommit": "aef56721ce077d168c6570f759979d1417bb0522",
+  "baseTree": "9123546bc751a8e3148efd9dbe12a9efeac02d29",
+  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.5",
+  "testedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.5-dev.zip",
+  "testedZipSha256": "24ad74cf81fc97608b38d91098051ec87af72531a65beea0268f098e396bffd4",
+  "targetFiles": 617,
   "changedFiles": [
     "README.txt",
-    "assets/js/game-05.js",
-    "assets/js/game-09.js",
+    "assets/js/game-16.js",
     "assets/js/game-29.js",
-    "assets/narrative-windows.css",
+    "assets/narrative-panel.css",
     "build-info.json",
     "index.html"
   ],
   "chunkCount": 3,
-  "assembledMatchesApproved": true,
-  "indexSha256": "af4663584fa0e89a5f36e001d847973c09c2847ba8dbdcabe8d754082eb2f89e",
-  "rollbackBranch": "codex/rollback-pre-ux11-4-1-20261210",
-  "releaseBranch": "codex/release-ux11-4-1-20261210",
-  "workflowFile": ".github/workflows/tashi-release-ux11-4-1.yml",
+  "assembledMatchesTested": true,
+  "indexSha256": "ad4b9cf2361b3c37ffa92243dde0c8b1845bf639202cc7c1bb4f600afa38a562",
+  "rollbackBranch": "codex/rollback-pre-ux11-5-20261210",
+  "releaseBranch": "codex/release-ux11-5-20261210",
+  "workflowFile": ".github/workflows/tashi-release-ux11-5.yml",
   "publicBaselineChecks": [
     {
       "path": "index.html",
-      "sha256": "6d0ea82dc026013fd3ae35caffa0bdc35eba87adf218c3a21c692bdeeb879027",
-      "matchesVerifiedUX11_3": true
+      "sha256": "af4663584fa0e89a5f36e001d847973c09c2847ba8dbdcabe8d754082eb2f89e",
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "build-info.json",
-      "sha256": "fb2c66b22f93de3cb70c7255572ac3c3255632f5b93d0c20940d74f3a12e62fe",
-      "matchesVerifiedUX11_3": true
+      "sha256": "405e6f193a5a2e20879d282c91103761fdf637da7ba38221e3496e46bd771cb8",
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "assets/manifest.json",
       "sha256": "5f27ed2b3e6990a77c64a44afcb6ee5ebccfd3d0a5e8764eabd504f5a5d661af",
-      "matchesVerifiedUX11_3": true
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "assets/js/game-02.js",
       "sha256": "52488d98f5c17b5de385459eac51ef5a64455963cfda4d6d7fd14fe5d323479c",
-      "matchesVerifiedUX11_3": true
-    },
-    {
-      "path": "assets/js/game-05.js",
-      "sha256": "1e022c4d83c429f2baf14a0978c3dd6ecbd457c495529fa6e514e5450b8a33b5",
-      "matchesVerifiedUX11_3": true
-    },
-    {
-      "path": "assets/js/game-09.js",
-      "sha256": "50cf9b2660d77b8c005d9f3c85c4f8f5a2930d6824eb8d1699e91d9c1d816979",
-      "matchesVerifiedUX11_3": true
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "assets/js/game-08.js",
       "sha256": "8548c8ceb50b37eebeff871c9cda447307376da2afd2393e4090a868926d6d78",
-      "matchesVerifiedUX11_3": true
+      "matchesSavedUX11_4_1": true
+    },
+    {
+      "path": "assets/js/game-09.js",
+      "sha256": "95f63bc12b1c2b67a67205f1806cf828a1035bd3b702601cd8ace66930a839f9",
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "assets/js/game-16.js",
       "sha256": "e48d77e22c346e4171bf0f6046dd17b52a238920cb2cce074e5ed7db89b2374a",
-      "matchesVerifiedUX11_3": true
+      "matchesSavedUX11_4_1": true
     },
     {
       "path": "assets/js/game-29.js",
-      "sha256": "761216fcc11b86a4ebfb9fa207ca54878af3efac83e34d59bc16d09c6c9fea1a",
-      "matchesVerifiedUX11_3": true
+      "sha256": "08187997ac99ea0490eb29f35326766e5cb6303b2f01bca721d5c63983d72721",
+      "matchesSavedUX11_4_1": true
     }
   ],
   "tildaWrapperSha256": "91d80504c6257140df515907db5fc0b7cea425395be48091b3dc6e6bf04f43d1",
