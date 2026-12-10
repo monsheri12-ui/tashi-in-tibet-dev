@@ -1,71 +1,22 @@
 {
   "edition": "dev",
   "repository": "monsheri12-ui/tashi-in-tibet-dev",
-  "build": "dev-1.0.6.55-ux.11.5",
-  "baseCommit": "09c9436038be032a32a113831069a8703fb24a8c",
-  "baseTree": "86082bc5fcfaeb943c5868dfd92f8e04243f2b19",
-  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.5",
-  "testedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.5-dev.zip",
-  "testedZipSha256": "20bdf83f7aa5f4d27dab73236aba084913776ab9a070f6318b853afee3b9a499",
-  "targetFiles": 617,
+  "build": "dev-1.0.6.55-ux.11.5.1",
+  "baseCommit": "925b46d280aa9d16bd0e0abb86dcc268fdfc2235",
+  "baseTree": "311d48a88eae7c6ee63d20655723df914ee6559e",
+  "rollbackBranch": "codex/rollback-pre-ux11-5-1-20261210",
+  "releaseBranch": "codex/release-ux11-5-1-20261210",
+  "workflowFile": ".github/workflows/tashi-release-ux11-5-1.yml",
+  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.5.1",
   "changedFiles": [
     "README.txt",
-    "assets/js/game-16.js",
-    "assets/js/game-29.js",
-    "assets/narrative-panel.css",
+    "assets/js/game-08.js",
+    "assets/js/game-09.js",
     "build-info.json",
     "index.html"
   ],
-  "chunkCount": 3,
-  "assembledMatchesTested": true,
-  "indexSha256": "ad4b9cf2361b3c37ffa92243dde0c8b1845bf639202cc7c1bb4f600afa38a562",
-  "rollbackBranch": "codex/rollback-pre-ux11-5-20261210",
-  "releaseBranch": "codex/release-ux11-5-20261210",
-  "workflowFile": ".github/workflows/tashi-release-ux11-5.yml",
-  "publicBaselineChecks": [
-    {
-      "path": "index.html",
-      "sha256": "af4663584fa0e89a5f36e001d847973c09c2847ba8dbdcabe8d754082eb2f89e",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "build-info.json",
-      "sha256": "405e6f193a5a2e20879d282c91103761fdf637da7ba38221e3496e46bd771cb8",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/manifest.json",
-      "sha256": "5f27ed2b3e6990a77c64a44afcb6ee5ebccfd3d0a5e8764eabd504f5a5d661af",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/js/game-02.js",
-      "sha256": "52488d98f5c17b5de385459eac51ef5a64455963cfda4d6d7fd14fe5d323479c",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/js/game-08.js",
-      "sha256": "8548c8ceb50b37eebeff871c9cda447307376da2afd2393e4090a868926d6d78",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/js/game-09.js",
-      "sha256": "95f63bc12b1c2b67a67205f1806cf828a1035bd3b702601cd8ace66930a839f9",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/js/game-16.js",
-      "sha256": "e48d77e22c346e4171bf0f6046dd17b52a238920cb2cce074e5ed7db89b2374a",
-      "matchesSavedUX11_4_1": true
-    },
-    {
-      "path": "assets/js/game-29.js",
-      "sha256": "08187997ac99ea0490eb29f35326766e5cb6303b2f01bca721d5c63983d72721",
-      "matchesSavedUX11_4_1": true
-    }
-  ],
-  "tildaWrapperSha256": "91d80504c6257140df515907db5fc0b7cea425395be48091b3dc6e6bf04f43d1",
-  "published": false,
-  "documentationFinalized": true,
-  "initialCandidateCommit": "09c9436038be032a32a113831069a8703fb24a8c"
+  "targetFiles": 617,
+  "zip": "releases/Tashi-in-Tibet-UX11.5.1-dev.zip",
+  "zipSha256": "986af7c5fc0a601a37f2238e8ae6f996862d1600ac5d31a14d5cb067a4c0ecfa",
+  "published": false
 }
