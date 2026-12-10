@@ -1,24 +1,67 @@
 {
   "edition": "dev",
   "repository": "monsheri12-ui/tashi-in-tibet-dev",
-  "build": "dev-1.0.6.55-ux.11.1",
-  "baseCommit": "044e72abdbbec07840ca417532ad99d512d4a94c",
-  "baseTree": "47c74c67d1e24f9795fb96acf07944788975600a",
-  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.1",
-  "approvedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.1-dev.zip",
-  "approvedZipSha256": "e75036810e8ab04d72d5221136e043fa86ba8d7a1ef1cf37aa271927c3765da2",
+  "build": "dev-1.0.6.55-ux.11.3",
+  "baseCommit": "71e4556e0210047d2f916b1585fb5ac8d975c0c9",
+  "baseTree": "4076fa0e54c6520339c73015fb878ea7e362f2c0",
+  "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.3",
+  "approvedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.3-dev.zip",
+  "approvedZipSha256": "c6f604187078b6a8b190a4165b9e73cab1fca035a0424c7a4627131c9185b7ca",
   "targetFiles": 615,
   "changedFiles": [
     "README.txt",
     "assets/js/game-02.js",
+    "assets/js/game-08.js",
+    "assets/js/game-16.js",
+    "assets/js/game-29.js",
     "assets/manifest.json",
     "build-info.json",
-    "index.html"
+    "index.html",
+    "launch.py"
   ],
-  "chunkCount": 5,
+  "chunkCount": 6,
   "assembledMatchesApproved": true,
-  "indexSha256": "a3e0b5bbd694a48f296f06545cdd982f715e15c274260608911622e013ca716b",
-  "rollbackBranch": "codex/rollback-pre-ux11-1-20261209",
-  "releaseBranch": "codex/release-ux11-1-20261209",
-  "workflowFile": ".github/workflows/tashi-release-ux11-1.yml"
+  "indexSha256": "14b18ce394147aeb7fd61dc45cbd286acbde839e2ff20effa604f3dcdcc42154",
+  "rollbackBranch": "codex/rollback-pre-ux11-3-20261210",
+  "releaseBranch": "codex/release-ux11-3-20261210",
+  "workflowFile": ".github/workflows/tashi-release-ux11-3.yml",
+  "publicBaselineChecks": [
+    {
+      "path": "index.html",
+      "sha256": "a3e0b5bbd694a48f296f06545cdd982f715e15c274260608911622e013ca716b",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "build-info.json",
+      "sha256": "b29b78aae015253cd91dacfc9eb314f17cff0d6d0c9cd79a208fce66995c643e",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "assets/manifest.json",
+      "sha256": "69eaf6ae2ad1da319d20b488f95435b9b256c64f340b629341ac3890bf23261f",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "assets/js/game-02.js",
+      "sha256": "b840aa8e15e28ec56f1d11ed9d3cb74d986085f5744ceb4843c47b373bc8f76f",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "assets/js/game-08.js",
+      "sha256": "229fee8f7e5b5a4801ac1f6d76eab5a606d4580a9426ad1641f0fae696a8f286",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "assets/js/game-16.js",
+      "sha256": "337e10d2411c2313bf1a9eace1258165c6d14961f2dd22876f9eaa0d70e0fa07",
+      "matchesVerifiedUX11_1": true
+    },
+    {
+      "path": "assets/js/game-29.js",
+      "sha256": "7e3fe096f821d7f82ad48dfa9bcebb38c972267bb4b0956c6423d0f1ebc0b84f",
+      "matchesVerifiedUX11_1": true
+    }
+  ],
+  "tildaWrapperSha256": "91d80504c6257140df515907db5fc0b7cea425395be48091b3dc6e6bf04f43d1",
+  "published": false
 }
