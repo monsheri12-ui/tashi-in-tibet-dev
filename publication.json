@@ -2,11 +2,11 @@
   "edition": "dev",
   "repository": "monsheri12-ui/tashi-in-tibet-dev",
   "build": "dev-1.0.6.55-ux.11.5",
-  "baseCommit": "aef56721ce077d168c6570f759979d1417bb0522",
-  "baseTree": "9123546bc751a8e3148efd9dbe12a9efeac02d29",
+  "baseCommit": "09c9436038be032a32a113831069a8703fb24a8c",
+  "baseTree": "86082bc5fcfaeb943c5868dfd92f8e04243f2b19",
   "packagePath": "releases/tashi-dev-1.0.6.55-ux.11.5",
   "testedZip": "Tashi-in-Tibet-dev-1.0.6.55-ux.11.5-dev.zip",
-  "testedZipSha256": "24ad74cf81fc97608b38d91098051ec87af72531a65beea0268f098e396bffd4",
+  "testedZipSha256": "20bdf83f7aa5f4d27dab73236aba084913776ab9a070f6318b853afee3b9a499",
   "targetFiles": 617,
   "changedFiles": [
     "README.txt",
@@ -65,5 +65,7 @@
     }
   ],
   "tildaWrapperSha256": "91d80504c6257140df515907db5fc0b7cea425395be48091b3dc6e6bf04f43d1",
-  "published": false
+  "published": false,
+  "documentationFinalized": true,
+  "initialCandidateCommit": "09c9436038be032a32a113831069a8703fb24a8c"
 }
